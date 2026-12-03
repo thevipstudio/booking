@@ -48,11 +48,21 @@ button:disabled{opacity:.4;cursor:not-allowed}
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 td button{padding:4px 10px;font-size:13px;margin:0 2px 2px 0}
+.dash-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.dash-stat{background:#0a110d;border:1px solid var(--line);border-radius:10px;padding:12px}.dash-stat b{display:block;font-size:22px;color:var(--gold)}.dash-stat small{color:var(--mut)}
+.admin-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.admin-cal .weekday{color:var(--mut);font-size:12px;padding:5px 0}
+.admin-day{min-height:62px;padding:5px;background:#0a110d;color:var(--tx);border:1px solid var(--line);font-size:13px;position:relative}
+.admin-day.has-booking{border-color:var(--leaf)}.admin-day.selected{outline:2px solid var(--gold)}.admin-day.today{box-shadow:inset 0 0 0 1px var(--gold)}
+.admin-day small{display:block;color:var(--mut);font-size:10px}.admin-day:disabled{opacity:.35}
+.booking-cards{display:grid;gap:8px}.booking-card{background:#0a110d;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:10px}.booking-card p{margin:3px 0;color:var(--mut);font-size:13px}
+.filters{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.filters label{flex:1;min-width:160px;margin:0}.filters select{width:auto;min-width:140px}
 .hide{display:none}
 .err{color:var(--bad);font-size:14px;margin-top:8px;min-height:20px}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 40px}
 footer a,footer button{color:var(--mut);background:none;padding:0;font-size:13px;font-weight:400;text-decoration:underline}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:560px){.dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-day{min-height:48px;padding:3px 1px;font-size:12px}.admin-day small{font-size:9px}}
 </style></head>
 <body>
 <header>
@@ -68,6 +78,7 @@ footer a,footer button{color:var(--mut);background:none;padding:0;font-size:13px
 <label for="pkg">Package</label>
 <select id="pkg"></select>
 <div class="sum" id="pkgsum"></div>
+<label id="rental-label" for="rental-hours" class="hide">Rental duration</label><select id="rental-hours" class="hide" aria-label="Rental duration"></select>
 <div class="row"><span></span><button id="n1" disabled>Pick a date</button></div>
 </section>
 
@@ -86,7 +97,7 @@ footer a,footer button{color:var(--mut);background:none;padding:0;font-size:13px
 <h2>Your details</h2>
 <label for="nm">Full name</label><input id="nm" autocomplete="name">
 <label for="ph">Mobile number</label><input id="ph" type="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
-<label for="em">Email (optional)</label><input id="em" type="email" autocomplete="email">
+<label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
 <label for="nt">Notes (outfit, theme, number of guests)</label><textarea id="nt" rows="2"></textarea>
 <div class="err" id="e3"></div>
 <div class="row"><button class="ghost" data-go="2">Back</button><button id="n3">Go to payment</button></div>
@@ -110,6 +121,7 @@ footer a,footer button{color:var(--mut);background:none;padding:0;font-size:13px
 <p>Your code: <span class="big" id="code"></span></p>
 <p><span class="pill pending">Pending payment check</span></p>
 <p style="color:var(--mut)">Your slot is held, not confirmed yet. We confirm it after verifying your GCash payment. Save your code and check the status below anytime.</p>
+<p id="notifymsg" class="err" role="status"></p>
 <button class="ghost" onclick="location.reload()">Book another session</button>
 </section>
 
@@ -124,61 +136,80 @@ footer a,footer button{color:var(--mut);background:none;padding:0;font-size:13px
 <label for="ae">Email</label><input id="ae" type="email" autocomplete="username">
 <label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password">
 <div class="err" id="ale"></div><div class="row"><span></span><button id="alb">Log in</button></div></div>
-<div id="bk" class="hide"><h2>Bookings</h2>
-<div style="overflow-x:auto"><table><thead><tr><th>Code</th><th>Client</th><th>When</th><th>Paid ref</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="bk" class="hide"><h2>Booking dashboard</h2>
+<div class="dash-stats"><div class="dash-stat"><b id="stat-total">0</b><small>All bookings</small></div><div class="dash-stat"><b id="stat-pending">0</b><small>Pending</small></div><div class="dash-stat"><b id="stat-confirmed">0</b><small>Confirmed</small></div><div class="dash-stat"><b id="stat-month">0</b><small>This month</small></div></div>
+<div class="cal-h"><button class="ghost" id="am-prev" aria-label="Previous month">‹</button><b id="am-title"></b><button class="ghost" id="am-next" aria-label="Next month">›</button></div>
+<div class="admin-cal" id="admin-cal"></div>
+<h3 id="admin-day-title">Bookings for selected day</h3><div class="booking-cards" id="admin-day-bookings"></div>
+<h3>All bookings</h3><div class="filters"><label>Search bookings<input id="admin-search" placeholder="Name, phone, code, or package"></label><label>Status<select id="admin-status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option><option value="expired">Expired</option></select></label></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Code</th><th>Client</th><th>When</th><th>Paid ref</th><th>Status / actions</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="row"><button class="ghost" id="alo">Log out</button></div></div>
 </section>
 </main>
 <footer>Brgy. Bacayao, Guimba, Nueva Ecija · <a id="msg" target="_blank" rel="noopener">Message us on Facebook</a> · <button id="adb">Admin</button></footer>
 
 <script>
-const CFG={open:9,close:20,gname:"The VIP Studio",gcash:"0905 347 8728",url:"https://kayormoyfnrramrfdcam.supabase.co",key:"sb_publishable_P4HFmaWzOcDwF9j_k786FA_VqyGS7rP",holdHours:24,messenger:"https://www.facebook.com/share/19vq1phe5j/?mibextid=wwXIfr",
-deposit:p=>Math.min(p,Math.max(100,Math.round(p*0.3/50)*50))};
-// [name, group, price, hours]
+const CFG={open:9,close:20,lastStart:18,gname:"The VIP Studio",gcash:"0905 347 8728",url:"https://kayormoyfnrramrfdcam.supabase.co",key:"sb_publishable_P4HFmaWzOcDwF9j_k786FA_VqyGS7rP",holdHours:24,messenger:"https://www.facebook.com/share/19vq1phe5j/?mibextid=wwXIfr",
+deposit:(p,pkg)=>pkg?.[1]==="Wedding"&&pkg[0].startsWith("VIP")?Math.min(p,Math.max(100,Math.round(p*0.3/50)*50)):Math.round(p*0.5)};
+// [name, group, price, duration in minutes]
 const P=[
-["Photobooth (Retro)","Self shoot",99,1],["Concept Rooms Access (15 mins)","Self shoot",249,1],["Self-Portrait Student / Solo","Self shoot",199,1],["Self-Portrait Duo (2 pax)","Self shoot",499,1],["Self-Portrait Trio (3 pax)","Self shoot",699,1],["Self-Portrait Family / Barkada (5 pax)","Self shoot",899,1],["Studio C Y2K Yearbook","Self shoot",249,1],["Spotlight Series","Self shoot",349,1],
-["VIP Concept Room (1 room, 1 hr)","VIP session",2499,1],["VIP All 8 Rooms (2 hrs)","VIP session",4999,2],["VIP Elite","VIP session",1999,1],["VIP Legacy (0–3 y/o)","VIP session",2499,1],["VIP Spotlight","VIP session",2999,1],["VIP Prime","VIP session",3499,1],["VIP Royale","VIP session",5499,1],["VIP Grand","VIP session",7499,1],["VIP Fur Coat","VIP session",3499,1],
-["Mini Studio Rental (per hour)","Studio rental",1500,1],["Concept Rooms Rental (per hour)","Studio rental",3500,1],
-["Pre-Debut / Outdoor (3 hrs)","Coverage",4499,3],["Event Coverage (4 hrs)","Coverage",5299,4],["Prenup Shoot (2 hrs)","Coverage",5299,2],
-["Civil Wedding Coverage (4 hrs)","Wedding",5499,4],["Church Wedding Coverage (5 hrs)","Wedding",5999,5],["VIP Silver Wedding","Wedding",14999,8],["VIP Gold Wedding","Wedding",28999,8],["VIP Platinum Wedding","Wedding",37999,8]];
+["Concept Rooms Access (15 mins)","Self shoot",249,15],["Self-Portrait Student","Self shoot",199,15],["Self-Portrait Solo","Self shoot",249,15],["Self-Portrait Duo (2 pax)","Self shoot",499,30],["Self-Portrait Trio (3 pax)","Self shoot",699,30],["Self-Portrait Family / Barkada (5 pax)","Self shoot",899,30],["Studio C Y2K Yearbook","Self shoot",249,10],["Spotlight Series","Self shoot",349,15],
+["VIP (1 Concept)","VIP session",2499,60],["VIP Session — All 8 Rooms","VIP session",4999,120],["VIP — Elite","VIP session",1999,30],["VIP — Legacy (0–3 y/o)","VIP session",2499,30],["VIP — Spotlight","VIP session",2999,30],["VIP — Prime","VIP session",3499,30],["VIP — Royale","VIP session",5499,60],["VIP — Grand","VIP session",7499,60],["VIP Fur Coat","VIP session",3499,30],
+["Mini Studio Rental (per hour)","Studio rental",1500,60],["Concept Rooms Rental (per hour)","Studio rental",3500,60],
+["Pre-Debut / Outdoor (3 hrs)","Coverage",4499,180],["Event Coverage (4 hrs)","Coverage",5299,240],["Prenup Shoot (2 hrs)","Coverage",5299,120],
+["Civil Wedding Coverage (4 hrs)","Wedding",5499,240],["Church Wedding Coverage (5 hrs)","Wedding",5999,300],["VIP Silver Wedding","Wedding",14999,480],["VIP Gold Wedding","Wedding",28999,480],["VIP Platinum Wedding","Wedding",37999,480]];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const peso=n=>"₱"+n.toLocaleString("en-PH");
 const H=t=>({apikey:CFG.key,"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})});
 const rpc=async(f,body)=>{const r=await fetch(CFG.url+"/rest/v1/rpc/"+f,{method:"POST",headers:H(),body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"error");return j};
+async function sendBookingNotice(code,event){const r=await fetch(CFG.url+"/functions/v1/booking-notifications",{method:"POST",headers:{...H(),Authorization:"Bearer "+CFG.key},body:JSON.stringify({code,event})});if(!r.ok)throw new Error("Notification delivery failed");return r.json().catch(()=>({}))}
 let BK=[];
-async function refresh(){try{const t=new Date();BK=await rpc("get_slots",{d1:iso(t),d2:iso(new Date(t.getTime()+180*864e5))});$("#net").textContent="";
- if(S.time!==null&&S.pkg&&!ok(S.date,S.time,S.pkg[3]))S.time=null;
+async function refresh(){try{const t=new Date();BK=await rpc("get_slots_v2",{d1:iso(t),d2:iso(new Date(t.getTime()+180*864e5))});$("#net").textContent="";
+ if(S.time!==null&&S.pkg&&!ok(S.date,S.time,selectedDuration()))S.time=null;
  if(!$("#s2").classList.contains("hide"))drawCal()}catch(x){$("#net").textContent="Can't reach the booking server. Check your connection and try again."}}
 setInterval(()=>{if(!document.hidden)refresh()},15000);
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const hr=h=>((h+11)%12+1)+":00 "+(h<12?"AM":"PM");
+const clock=m=>{const h=Math.floor(m/60),mm=m%60;return ((h+11)%12+1)+":"+String(mm).padStart(2,"0")+" "+(h<12?"AM":"PM")};
 const prettyDate=s=>new Date(s+"T00:00").toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
-let S={pkg:null,date:null,time:null,m:new Date()};S.m.setDate(1);
-
-function state(date,h){for(const b of BK)if(b.day===date&&h>=b.start_hr&&h<b.start_hr+b.hrs)return b.status==="confirmed"?"booked":"held";return"free"}
-function ok(date,h,n){
- if(h+n>CFG.close)return false;
- const now=new Date();if(date===iso(now)&&h<=now.getHours())return false;
- for(let i=0;i<n;i++)if(state(date,h+i)!=="free")return false;return true}
-const starts=(date,n)=>{const a=[];for(let h=CFG.open;h<CFG.close;h++)if(ok(date,h,n))a.push(h);return a};
+let S={pkg:null,date:null,time:null,m:new Date(),rentalHours:1};S.m.setDate(1);
+function bookingStart(b){return Number.isFinite(+b.start_minute)?+b.start_minute:(+b.start_hr||0)*60}
+function bookingDuration(b){return Number.isFinite(+b.duration_minutes)?+b.duration_minutes:(+b.hrs||1)*60}
+function selectedDuration(){return S.pkg?(S.pkg[1]==="Studio rental"?S.rentalHours*60:S.pkg[3]):0}
+function selectedPrice(){return S.pkg?(S.pkg[1]==="Studio rental"?S.pkg[2]*S.rentalHours:S.pkg[2]):0}
+function durationLabel(m){const h=Math.floor(m/60),r=m%60;return[h?`${h} hr${h===1?"":"s"}`:"",r?`${r} min${r===1?"":"s"}`:""].filter(Boolean).join(" ")}
+function selectedName(){return S.pkg?.[1]==="Studio rental"?`${S.pkg[0].replace(" (per hour)","")} (${S.rentalHours} hr${S.rentalHours===1?"":"s"})`:S.pkg?.[0]||""}
+function conflict(date,start,duration){
+ const now=Date.now();for(const b of BK){if(b.day!==date||b.status==="rejected"||b.status==="expired")continue;
+  if(b.status==="pending"&&b.created&&now-new Date(b.created).getTime()>CFG.holdHours*3600000)continue;
+  const bs=bookingStart(b),be=bs+bookingDuration(b);
+  if(start<be+10&&bs<start+duration+10)return b.status==="confirmed"?"booked":"held"}
+ return"free"}
+function ok(date,start,duration){
+ const open=CFG.open*60,close=CFG.close*60;if(start<open||start+duration>close)return false;
+ const now=new Date();if(date===iso(now)&&start<now.getHours()*60+now.getMinutes())return false;
+ return conflict(date,start,duration)==="free"}
+const starts=(date,duration)=>{const a=[];for(let m=CFG.open*60;m<=CFG.lastStart*60;m+=30)if(ok(date,m,duration))a.push(m);return a};
 
 function go(n){
  ["s1","s2","s3","s4","done"].forEach((id,i)=>$("#"+id).classList.toggle("hide",i+1!==n));
  $$("#steps i").forEach((e,i)=>e.classList.toggle("on",i<n));
  if(n===2){drawCal();refresh()}
- if(n===4){const p=S.pkg,d=CFG.deposit(p[2]);$("#bsum").innerHTML=`<b>${p[0]}</b><br>${prettyDate(S.date)}, ${hr(S.time)} – ${hr(S.time+p[3])}<br>Package price ${peso(p[2])}`;$("#amt").textContent=peso(d)+" reservation fee";$("#gn").textContent=CFG.gname;$("#gnum").textContent=CFG.gcash}
+ if(n===4){const price=selectedPrice(),d=CFG.deposit(price,S.pkg),duration=selectedDuration();$("#bsum").innerHTML=`<b>${esc(selectedName())}</b><br>${prettyDate(S.date)}, ${clock(S.time)} – ${clock(S.time+duration)}<br>Session length ${durationLabel(duration)}<br>Package price ${peso(price)}`;$("#amt").textContent=peso(d)+" reservation fee";$("#gn").textContent=CFG.gname;$("#gnum").textContent=CFG.gcash}
  window.scrollTo({top:0,behavior:"smooth"})}
 $$("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
 
 // step 1
 const sel=$("#pkg");sel.innerHTML='<option value="">Select a package…</option>';
 [...new Set(P.map(p=>p[1]))].forEach(g=>{const o=document.createElement("optgroup");o.label=g;P.forEach((p,i)=>{if(p[1]===g)o.insertAdjacentHTML("beforeend",`<option value="${i}">${p[0]} — ${peso(p[2])}</option>`)});sel.appendChild(o)});
-sel.onchange=()=>{const p=P[sel.value];S.pkg=p||null;S.date=S.time=null;$("#n1").disabled=!p;$("#pkgsum").innerHTML=p?`<b>${peso(p[2])}</b> · takes about ${p[3]} hour${p[3]>1?"s":""}<br>Reservation fee: <b>${peso(CFG.deposit(p[2]))}</b>`:""};
+function updatePackageSummary(){const price=selectedPrice(),duration=selectedDuration(),rental=S.pkg?.[1]==="Studio rental";$("#pkgsum").innerHTML=S.pkg?`<b>${esc(selectedName())}</b><br>${peso(price)} · ${durationLabel(duration)} session<br>Reservation fee: <b>${peso(CFG.deposit(price,S.pkg))}</b>`:"";$("#rental-label").classList.toggle("hide",!rental);$("#rental-hours").classList.toggle("hide",!rental)}
+$("#rental-hours").innerHTML=Array.from({length:8},(_,i)=>`<option value="${i+1}">${i+1} hour${i?"s":""}</option>`).join("");
+sel.onchange=()=>{const p=P[sel.value];S.pkg=p||null;S.date=S.time=null;S.rentalHours=1;$("#rental-hours").value="1";$("#n1").disabled=!p;updatePackageSummary()};
+$("#rental-hours").onchange=()=>{S.rentalHours=+$("#rental-hours").value;S.date=S.time=null;updatePackageSummary()};
 $("#n1").onclick=()=>go(2);
 
 // step 2
 function drawCal(){
- const m=S.m,y=m.getFullYear(),mo=m.getMonth(),n=S.pkg[3],today=iso(new Date());
+ const m=S.m,y=m.getFullYear(),mo=m.getMonth(),n=selectedDuration(),today=iso(new Date());
  $("#mo").textContent=m.toLocaleDateString("en-PH",{month:"long",year:"numeric"});
  let h="Sun Mon Tue Wed Thu Fri Sat".split(" ").map(d=>`<span>${d}</span>`).join("");
  for(let i=0;i<m.getDay();i++)h+="<span></span>";
@@ -188,10 +219,10 @@ function drawCal(){
  $("#cal").innerHTML=h;
  $$(".d.free").forEach(b=>b.onclick=()=>{S.date=b.dataset.d;S.time=null;drawCal()});
  const t=S.date;$("#tl").classList.toggle("hide",!t);$("#slots").innerHTML="";
- if(t){$("#tl").textContent="Start times on "+prettyDate(t);
-  for(let h=CFG.open;h<CFG.close;h++){const st=state(t,h),fit=ok(t,h,n);
-   $("#slots").insertAdjacentHTML("beforeend",`<button class="s ${st} ${h===S.time?"sel":""}" data-h="${h}" ${fit?"":"disabled"}>${hr(h)}<small>${fit?"Available":st==="free"?"Too late":st==="held"?"Held":"Booked"}</small></button>`)}
-  $$(".s").forEach(b=>b.onclick=()=>{S.time=+b.dataset.h;drawCal()})}
+ if(t){$("#tl").textContent=`Start times on ${prettyDate(t)} · ${durationLabel(n)} session`;
+  starts(t,n).forEach(minute=>$("#slots").insertAdjacentHTML("beforeend",`<button class="s ${minute===S.time?"sel":""}" data-min="${minute}">${clock(minute)}<small>Available</small></button>`));
+  if(!$("#slots").childElementCount)$("#slots").innerHTML='<small style="color:var(--mut)">No available times for this duration on this date.</small>';
+  $$(".s").forEach(b=>b.onclick=()=>{S.time=+b.dataset.min;drawCal()})}
  $("#n2").disabled=!(S.date&&S.time!==null)}
 $("#prev").onclick=()=>{S.m.setMonth(S.m.getMonth()-1);drawCal()};
 $("#next").onclick=()=>{S.m.setMonth(S.m.getMonth()+1);drawCal()};
@@ -201,6 +232,7 @@ $("#n2").onclick=()=>go(3);
 $("#n3").onclick=()=>{
  const nm=$("#nm").value.trim(),ph=$("#ph").value.replace(/[\s-]/g,"");
  if(nm.length<2)return $("#e3").textContent="Enter your full name.";
+ if(!$("#em").value.trim()||!$("#em").checkValidity())return $("#e3").textContent="Enter a valid email address so we can send your booking updates.";
  if(!/^(09|\+639)\d{9}$/.test(ph))return $("#e3").textContent="Enter a valid mobile number, like 09171234567.";
  $("#e3").textContent="";go(4)};
 
@@ -209,8 +241,8 @@ $("#n4").onclick=async()=>{
  const rf=$("#rf").value.replace(/\s/g,""),p=S.pkg,btn=$("#n4");
  if(!/^\d{10,16}$/.test(rf))return $("#e4").textContent="Enter the GCash reference number from your receipt (10–16 digits).";
  btn.disabled=true;$("#e4").textContent="";
- try{const code=await rpc("create_booking",{p_pkg:p[0],p_price:p[2],p_deposit:CFG.deposit(p[2]),p_hrs:p[3],p_day:S.date,p_start:S.time,p_name:$("#nm").value.trim(),p_phone:$("#ph").value.trim(),p_email:$("#em").value.trim(),p_notes:$("#nt").value.trim(),p_ref:rf});
-  $("#code").textContent=code;go(5)}
+ try{const code=await rpc("create_booking_v2",{p_pkg:selectedName(),p_price:selectedPrice(),p_deposit:CFG.deposit(selectedPrice(),S.pkg),p_duration_minutes:selectedDuration(),p_day:S.date,p_start_minute:S.time,p_name:$("#nm").value.trim(),p_phone:$("#ph").value.trim(),p_email:$("#em").value.trim(),p_notes:$("#nt").value.trim(),p_ref:rf});
+  $("#code").textContent=code;$("#notifymsg").textContent="";go(5);try{await sendBookingNotice(code,"new")}catch(e){$("#notifymsg").textContent="Your booking was saved, but notifications could not be sent. Please contact the studio and provide your booking code."}}
  catch(x){const m=x.message||"";
   if(m.includes("SLOT_TAKEN")){$("#e4").textContent="Sorry, someone just took that time. Please pick another.";refresh();setTimeout(()=>go(2),1800)}
   else if(m.includes("REF_USED"))$("#e4").textContent="That reference number was already used.";
@@ -225,7 +257,7 @@ $("#ckb").onclick=async()=>{
   if(!b){r.textContent="No booking found for that code.";return}
   const st=b.expired?"expired":b.status;
   const msg={pending:"Pending payment check. Your slot is held, not yet confirmed.",confirmed:"Confirmed. See you at the studio!",rejected:"Not confirmed. We couldn't verify the payment. Message us.",expired:"Expired. The hold ran out before payment was verified."}[st];
-  r.innerHTML=`<span class="pill ${b.expired?"rejected":b.status}">${st}</span> ${esc(b.pkg)}, ${prettyDate(b.day)}, ${hr(b.start_hr)}<br><small style="color:var(--mut)">${msg}</small>`}
+  r.innerHTML=`<span class="pill ${b.expired?"rejected":b.status}">${st}</span> ${esc(b.pkg)}, ${prettyDate(b.day)}, ${clock(bookingStart(b))}–${clock(bookingStart(b)+bookingDuration(b))}<br><small style="color:var(--mut)">${msg}</small>`}
  catch(x){r.textContent="Couldn't check right now. Try again."}};
 
 // Admin authentication: retain the Supabase session across page refreshes and refresh access tokens.
@@ -263,22 +295,39 @@ async function adminFetch(url,options={}){
  return r;
 }
 function showAdminLogin(message=""){$("#bk").classList.add("hide");$("#lg").classList.remove("hide");$("#ale").textContent=message}
+let ADMIN_BOOKINGS=[],ADMIN_MONTH=new Date(),ADMIN_DAY=iso(new Date());ADMIN_MONTH.setDate(1);
+function adminStatus(b){return b.status==="pending"&&b.created&&Date.now()-new Date(b.created).getTime()>CFG.holdHours*3600000?"expired":b.status}
+function renderAdminDashboard(){
+ const bookings=ADMIN_BOOKINGS,monthKey=iso(ADMIN_MONTH).slice(0,7);
+ $("#stat-total").textContent=bookings.length;$("#stat-pending").textContent=bookings.filter(b=>adminStatus(b)==="pending").length;$("#stat-confirmed").textContent=bookings.filter(b=>adminStatus(b)==="confirmed").length;$("#stat-month").textContent=bookings.filter(b=>b.day?.startsWith(monthKey)).length;
+ const y=ADMIN_MONTH.getFullYear(),m=ADMIN_MONTH.getMonth();$("#am-title").textContent=ADMIN_MONTH.toLocaleDateString("en-PH",{month:"long",year:"numeric"});
+ let cal="Sun Mon Tue Wed Thu Fri Sat".split(" ").map(d=>`<span class="weekday">${d}</span>`).join("");for(let i=0;i<new Date(y,m,1).getDay();i++)cal+="<span></span>";
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const day=iso(new Date(y,m,d)),count=bookings.filter(b=>b.day===day).length;cal+=`<button class="admin-day ${count?"has-booking":""} ${day===ADMIN_DAY?"selected":""} ${day===iso(new Date())?"today":""}" data-admin-day="${day}">${d}<small>${count?`${count} booking${count===1?"":"s"}`:""}</small></button>`}
+ $("#admin-cal").innerHTML=cal;
+ $$("#admin-cal [data-admin-day]").forEach(button=>button.onclick=()=>{ADMIN_DAY=button.dataset.adminDay;renderAdminDashboard()});
+ const dayItems=bookings.filter(b=>b.day===ADMIN_DAY).sort((a,b)=>bookingStart(a)-bookingStart(b));$("#admin-day-title").textContent="Bookings for "+prettyDate(ADMIN_DAY);
+ $("#admin-day-bookings").innerHTML=dayItems.map(b=>adminBookingCard(b)).join("")||'<p style="color:var(--mut)">No bookings for this day.</p>';
+ const q=$("#admin-search").value.trim().toLowerCase(),status=$("#admin-status").value;
+ const filtered=bookings.filter(b=>(status==="all"||adminStatus(b)===status)&&(!q||[b.code,b.name,b.phone,b.pkg,b.email].some(v=>String(v||"").toLowerCase().includes(q))));
+ $("#rows").innerHTML=filtered.map(b=>{const st=adminStatus(b);return `<tr><td>${esc(b.code)}</td><td>${esc(b.name)}<br>${esc(b.phone)}<br>${esc(b.email||"")}</td><td>${esc(b.day)}<br>${clock(bookingStart(b))}–${clock(bookingStart(b)+bookingDuration(b))}<br>${esc(b.pkg)}</td><td>${esc(b.ref||"")}<br>${peso(+b.deposit||0)}</td><td><span class="pill ${esc(st)}">${esc(st)}</span><br>${adminActions(b,st)}</td></tr>`}).join("")||'<tr><td colspan="5">No matching bookings.</td></tr>';
+ $$("[data-admin-action]").forEach(button=>button.onclick=()=>adminAction(button));
+}
+function adminActions(b,status){return status==="pending"?`<button data-admin-action="confirmed" data-c="${esc(b.code)}">Confirm</button><button class="ghost" data-admin-action="rejected" data-c="${esc(b.code)}">Reject</button>`:`<button class="ghost" data-admin-action="del" data-c="${esc(b.code)}">Delete</button>`}
+function adminBookingCard(b){const st=adminStatus(b);return `<article class="booking-card"><strong>${clock(bookingStart(b))}–${clock(bookingStart(b)+bookingDuration(b))} · ${esc(b.name)}</strong><p>${esc(b.pkg)} · ${esc(b.code)} · ${esc(b.phone)}</p><p><span class="pill ${esc(st)}">${esc(st)}</span> ${peso(+b.deposit||0)} deposit</p>${adminActions(b,st)}</article>`}
+async function adminAction(button){
+ button.disabled=true;const action=button.dataset.adminAction,code=button.dataset.c,u=CFG.url+"/rest/v1/bookings?code=eq."+encodeURIComponent(code);
+ try{const resp=await adminFetch(u,action==="del"?{method:"DELETE"}:{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:action})});if(!resp.ok)throw new Error("Update failed ("+resp.status+").");
+  if(action==="confirmed"){try{await sendBookingNotice(code,"confirmed")}catch(e){$("#ale").textContent="Booking was confirmed, but notifications could not be sent."}}
+  await adm();refresh();
+ }catch(e){button.disabled=false;$("#ale").textContent=e.message==="SESSION_EXPIRED"?"Your admin session expired. Please log in again.":(e.message||"Couldn't update booking.")}
+}
+$("#admin-search").oninput=()=>renderAdminDashboard();$("#admin-status").onchange=()=>renderAdminDashboard();
+$("#am-prev").onclick=()=>{ADMIN_MONTH.setMonth(ADMIN_MONTH.getMonth()-1);renderAdminDashboard()};$("#am-next").onclick=()=>{ADMIN_MONTH.setMonth(ADMIN_MONTH.getMonth()+1);renderAdminDashboard()};
 async function adm(){
  try{
   const r=await adminFetch(CFG.url+"/rest/v1/bookings?select=*&order=created.desc");
   if(!r.ok){if(r.status===401){clearAdminSession();showAdminLogin("Your admin session expired. Please log in again.")}else{$("#ale").textContent=r.status===403?"Access denied. Check the admin account's booking permissions.":"Couldn't load bookings (server error "+r.status+"). Please try again."}return}
-  const b=await r.json();
-  $("#rows").innerHTML=b.map(x=>{const exp=x.status==="pending"&&Date.now()>new Date(x.created).getTime()+864e5;
-   return `<tr><td>${esc(x.code)}</td><td>${esc(x.name)}<br>${esc(x.phone)}</td><td>${esc(x.day)}<br>${hr(x.start_hr)}<br>${esc(x.pkg)}</td><td>${esc(x.ref)}<br>${peso(x.deposit)}</td><td><span class="pill ${esc(x.status)}">${esc(x.status)}${exp?" (hold expired)":""}</span><br>${x.status==="pending"?`<button data-a="confirmed" data-c="${esc(x.code)}">Confirm</button><button class="ghost" data-a="rejected" data-c="${esc(x.code)}">Reject</button>`:`<button class="ghost" data-a="del" data-c="${esc(x.code)}">Delete</button>`}</td></tr>`}).join("")||'<tr><td colspan="5">No bookings yet.</td></tr>';
-  $$("#rows button").forEach(k=>k.onclick=async()=>{
-   k.disabled=true;const u=CFG.url+"/rest/v1/bookings?code=eq."+encodeURIComponent(k.dataset.c);
-   try{const resp=await adminFetch(u,k.dataset.a==="del"?{method:"DELETE"}:{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:k.dataset.a})});
-    if(!resp.ok)throw new Error("Update failed ("+resp.status+").");await adm();refresh()
-   }catch(e){
-    k.disabled=false;
-    $("#ale").textContent=e.message==="SESSION_EXPIRED" ? "Your admin session expired. Please log in again." : (e.message || "Couldn't update booking.");
-   }
-  });
+  ADMIN_BOOKINGS=await r.json();renderAdminDashboard();
  }catch(e){if(e.message==="SESSION_EXPIRED"){clearAdminSession();showAdminLogin("Your admin session expired. Please log in again.")}else{$("#ale").textContent="Couldn't connect to the admin service. Please try again."}}
 }
 $("#adb").onclick=()=>{$("#adm").classList.remove("hide");$("#adm").scrollIntoView();if(ADMIN_SESSION)adm()};
