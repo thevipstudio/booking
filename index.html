@@ -343,3 +343,155 @@ if(ADMIN_SESSION){$("#lg").classList.add("hide");$("#bk").classList.remove("hide
 $("#msg").href=CFG.messenger;go(1);refresh();
 </script>
 </body></html>
+ ["s1","s2","s3","s4","done"].forEach((id,i)=>$("#"+id).classList.toggle("hide",i+1!==n));
+ $$("#steps i").forEach((e,i)=>e.classList.toggle("on",i<n));
+ if(n===2){drawCal();refresh()}
+ if(n===4){const price=selectedPrice(),d=CFG.deposit(price,S.pkg),duration=selectedDuration();$("#bsum").innerHTML=`<b>${esc(selectedName())}</b><br>${prettyDate(S.date)}, ${clock(S.time)} – ${clock(S.time+duration)}<br>Session length ${durationLabel(duration)}<br>Package price ${peso(price)}`;$("#amt").textContent=peso(d)+" reservation fee";$("#gn").textContent=CFG.gname;$("#gnum").textContent=CFG.gcash}
+ window.scrollTo({top:0,behavior:"smooth"})}
+$$("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+
+// step 1
+const sel=$("#pkg");sel.innerHTML='<option value="">Select a package…</option>';
+[...new Set(P.map(p=>p[1]))].forEach(g=>{const o=document.createElement("optgroup");o.label=g;P.forEach((p,i)=>{if(p[1]===g)o.insertAdjacentHTML("beforeend",`<option value="${i}">${p[0]} — ${peso(p[2])}</option>`)});sel.appendChild(o)});
+function updatePackageSummary(){const price=selectedPrice(),duration=selectedDuration(),rental=S.pkg?.[1]==="Studio rental";$("#pkgsum").innerHTML=S.pkg?`<b>${esc(selectedName())}</b><br>${peso(price)} · ${durationLabel(duration)} session<br>Reservation fee: <b>${peso(CFG.deposit(price,S.pkg))}</b>`:"";$("#rental-label").classList.toggle("hide",!rental);$("#rental-hours").classList.toggle("hide",!rental)}
+$("#rental-hours").innerHTML=Array.from({length:8},(_,i)=>`<option value="${i+1}">${i+1} hour${i?"s":""}</option>`).join("");
+sel.onchange=()=>{const p=P[sel.value];S.pkg=p||null;S.date=S.time=null;S.rentalHours=1;$("#rental-hours").value="1";$("#n1").disabled=!p;updatePackageSummary()};
+$("#rental-hours").onchange=()=>{S.rentalHours=+$("#rental-hours").value;S.date=S.time=null;updatePackageSummary()};
+$("#n1").onclick=()=>go(2);
+
+// step 2
+function drawCal(){
+ const m=S.m,y=m.getFullYear(),mo=m.getMonth(),n=selectedDuration(),today=iso(new Date());
+ $("#mo").textContent=m.toLocaleDateString("en-PH",{month:"long",year:"numeric"});
+ let h="Sun Mon Tue Wed Thu Fri Sat".split(" ").map(d=>`<span>${d}</span>`).join("");
+ for(let i=0;i<m.getDay();i++)h+="<span></span>";
+ for(let d=1;d<=new Date(y,mo+1,0).getDate();d++){
+  const s=iso(new Date(y,mo,d)),past=s<today,free=!past&&starts(s,n).length>0;
+  h+=`<button class="d ${free?"free":"full"} ${s===S.date?"sel":""}" data-d="${s}" ${free?"":"disabled"} aria-label="${prettyDate(s)}">${d}</button>`}
+ $("#cal").innerHTML=h;
+ $$(".d.free").forEach(b=>b.onclick=()=>{S.date=b.dataset.d;S.time=null;drawCal()});
+ const t=S.date;$("#tl").classList.toggle("hide",!t);$("#slots").innerHTML="";
+ if(t){$("#tl").textContent=`Start times on ${prettyDate(t)} · ${durationLabel(n)} session`;
+  starts(t,n).forEach(minute=>$("#slots").insertAdjacentHTML("beforeend",`<button class="s ${minute===S.time?"sel":""}" data-min="${minute}">${clock(minute)}<small>Available</small></button>`));
+  if(!$("#slots").childElementCount)$("#slots").innerHTML='<small style="color:var(--mut)">No available times for this duration on this date.</small>';
+  $$(".s").forEach(b=>b.onclick=()=>{S.time=+b.dataset.min;drawCal()})}
+ $("#n2").disabled=!(S.date&&S.time!==null)}
+$("#prev").onclick=()=>{S.m.setMonth(S.m.getMonth()-1);drawCal()};
+$("#next").onclick=()=>{S.m.setMonth(S.m.getMonth()+1);drawCal()};
+$("#n2").onclick=()=>go(3);
+
+// step 3
+$("#n3").onclick=()=>{
+ const nm=$("#nm").value.trim(),ph=$("#ph").value.replace(/[\s-]/g,"");
+ if(nm.length<2)return $("#e3").textContent="Enter your full name.";
+ if(!$("#em").value.trim()||!$("#em").checkValidity())return $("#e3").textContent="Enter a valid email address so we can send your booking updates.";
+ if(!/^(09|\+639)\d{9}$/.test(ph))return $("#e3").textContent="Enter a valid mobile number, like 09171234567.";
+ $("#e3").textContent="";go(4)};
+
+// step 4
+$("#n4").onclick=async()=>{
+ const rf=$("#rf").value.replace(/\s/g,""),p=S.pkg,btn=$("#n4");
+ if(!/^\d{10,16}$/.test(rf))return $("#e4").textContent="Enter the GCash reference number from your receipt (10–16 digits).";
+ btn.disabled=true;$("#e4").textContent="";
+ try{const code=await rpc("create_booking_v2",{p_pkg:selectedName(),p_price:selectedPrice(),p_deposit:CFG.deposit(selectedPrice(),S.pkg),p_duration_minutes:selectedDuration(),p_day:S.date,p_start_minute:S.time,p_name:$("#nm").value.trim(),p_phone:$("#ph").value.trim(),p_email:$("#em").value.trim(),p_notes:$("#nt").value.trim(),p_ref:rf});
+  $("#code").textContent=code;$("#notifymsg").textContent="";go(5);try{await sendBookingNotice(code,"new")}catch(e){$("#notifymsg").textContent="Your booking was saved, but notifications could not be sent. Please contact the studio and provide your booking code."}}
+ catch(x){const m=x.message||"";
+  if(m.includes("SLOT_TAKEN")){$("#e4").textContent="Sorry, someone just took that time. Please pick another.";refresh();setTimeout(()=>go(2),1800)}
+  else if(m.includes("REF_USED"))$("#e4").textContent="That reference number was already used.";
+  else $("#e4").textContent="Couldn't submit. Check your connection and try again."}
+ btn.disabled=false};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+// status check
+$("#ckb").onclick=async()=>{
+ const c=$("#ck").value.trim().toUpperCase(),r=$("#ckr");
+ try{const b=(await rpc("check_booking",{p_code:c}))[0];
+  if(!b){r.textContent="No booking found for that code.";return}
+  const st=b.expired?"expired":b.status;
+  const msg={pending:"Pending payment check. Your slot is held, not yet confirmed.",confirmed:"Confirmed. See you at the studio!",rejected:"Not confirmed. We couldn't verify the payment. Message us.",expired:"Expired. The hold ran out before payment was verified."}[st];
+  r.innerHTML=`<span class="pill ${b.expired?"rejected":b.status}">${st}</span> ${esc(b.pkg)}, ${prettyDate(b.day)}, ${clock(bookingStart(b))}–${clock(bookingStart(b)+bookingDuration(b))}<br><small style="color:var(--mut)">${msg}</small>`}
+ catch(x){r.textContent="Couldn't check right now. Try again."}};
+
+// Admin authentication: retain the Supabase session across page refreshes and refresh access tokens.
+let TOK=null, ADMIN_SESSION=null, refreshInFlight=null;
+const ADMIN_SESSION_KEY="vipstudio_admin_session_v1";
+function saveAdminSession(j){
+ ADMIN_SESSION={access_token:j.access_token,refresh_token:j.refresh_token||ADMIN_SESSION?.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
+ TOK=ADMIN_SESSION.access_token;
+ try{sessionStorage.setItem(ADMIN_SESSION_KEY,JSON.stringify(ADMIN_SESSION))}catch(e){}
+}
+function clearAdminSession(){TOK=null;ADMIN_SESSION=null;try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch(e){}}
+function restoreAdminSession(){
+ try{const raw=sessionStorage.getItem(ADMIN_SESSION_KEY);if(raw){ADMIN_SESSION=JSON.parse(raw);TOK=ADMIN_SESSION.access_token||null}}catch(e){clearAdminSession()}
+}
+async function refreshAdminToken(){
+ if(refreshInFlight)return refreshInFlight;
+ if(!ADMIN_SESSION?.refresh_token)throw new Error("SESSION_EXPIRED");
+ refreshInFlight=(async()=>{
+  const r=await fetch(CFG.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:ADMIN_SESSION.refresh_token})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token){clearAdminSession();throw new Error("SESSION_EXPIRED")}
+  saveAdminSession(j);return TOK;
+ })();
+ try{return await refreshInFlight}finally{refreshInFlight=null}
+}
+async function validAdminToken(){
+ if(!ADMIN_SESSION?.access_token)throw new Error("SESSION_EXPIRED");
+ if(!ADMIN_SESSION.expires_at||ADMIN_SESSION.expires_at<=Math.floor(Date.now()/1000)+60)await refreshAdminToken();
+ return TOK;
+}
+async function adminFetch(url,options={}){
+ await validAdminToken();
+ let r=await fetch(url,{...options,headers:{...(options.headers||{}),...H(TOK)}});
+ if(r.status===401){await refreshAdminToken();r=await fetch(url,{...options,headers:{...(options.headers||{}),...H(TOK)}})}
+ return r;
+}
+function showAdminLogin(message=""){$("#bk").classList.add("hide");$("#lg").classList.remove("hide");$("#ale").textContent=message}
+let ADMIN_BOOKINGS=[],ADMIN_MONTH=new Date(),ADMIN_DAY=iso(new Date());ADMIN_MONTH.setDate(1);
+function adminStatus(b){return b.status==="pending"&&b.created&&Date.now()-new Date(b.created).getTime()>CFG.holdHours*3600000?"expired":b.status}
+function renderAdminDashboard(){
+ const bookings=ADMIN_BOOKINGS,monthKey=iso(ADMIN_MONTH).slice(0,7);
+ $("#stat-total").textContent=bookings.length;$("#stat-pending").textContent=bookings.filter(b=>adminStatus(b)==="pending").length;$("#stat-confirmed").textContent=bookings.filter(b=>adminStatus(b)==="confirmed").length;$("#stat-month").textContent=bookings.filter(b=>b.day?.startsWith(monthKey)).length;
+ const y=ADMIN_MONTH.getFullYear(),m=ADMIN_MONTH.getMonth();$("#am-title").textContent=ADMIN_MONTH.toLocaleDateString("en-PH",{month:"long",year:"numeric"});
+ let cal="Sun Mon Tue Wed Thu Fri Sat".split(" ").map(d=>`<span class="weekday">${d}</span>`).join("");for(let i=0;i<new Date(y,m,1).getDay();i++)cal+="<span></span>";
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const day=iso(new Date(y,m,d)),count=bookings.filter(b=>b.day===day).length;cal+=`<button class="admin-day ${count?"has-booking":""} ${day===ADMIN_DAY?"selected":""} ${day===iso(new Date())?"today":""}" data-admin-day="${day}">${d}<small>${count?`${count} booking${count===1?"":"s"}`:""}</small></button>`}
+ $("#admin-cal").innerHTML=cal;
+ $$("#admin-cal [data-admin-day]").forEach(button=>button.onclick=()=>{ADMIN_DAY=button.dataset.adminDay;renderAdminDashboard()});
+ const dayItems=bookings.filter(b=>b.day===ADMIN_DAY).sort((a,b)=>bookingStart(a)-bookingStart(b));$("#admin-day-title").textContent="Bookings for "+prettyDate(ADMIN_DAY);
+ $("#admin-day-bookings").innerHTML=dayItems.map(b=>adminBookingCard(b)).join("")||'<p style="color:var(--mut)">No bookings for this day.</p>';
+ const q=$("#admin-search").value.trim().toLowerCase(),status=$("#admin-status").value;
+ const filtered=bookings.filter(b=>(status==="all"||adminStatus(b)===status)&&(!q||[b.code,b.name,b.phone,b.pkg,b.email].some(v=>String(v||"").toLowerCase().includes(q))));
+ $("#rows").innerHTML=filtered.map(b=>{const st=adminStatus(b);return `<tr><td>${esc(b.code)}</td><td>${esc(b.name)}<br>${esc(b.phone)}<br>${esc(b.email||"")}</td><td>${esc(b.day)}<br>${clock(bookingStart(b))}–${clock(bookingStart(b)+bookingDuration(b))}<br>${esc(b.pkg)}</td><td>${esc(b.ref||"")}<br>${peso(+b.deposit||0)}</td><td><span class="pill ${esc(st)}">${esc(st)}</span><br>${adminActions(b,st)}</td></tr>`}).join("")||'<tr><td colspan="5">No matching bookings.</td></tr>';
+ $$("[data-admin-action]").forEach(button=>button.onclick=()=>adminAction(button));
+}
+function adminActions(b,status){return status==="pending"?`<button data-admin-action="confirmed" data-c="${esc(b.code)}">Confirm</button><button class="ghost" data-admin-action="rejected" data-c="${esc(b.code)}">Reject</button>`:`<button class="ghost" data-admin-action="del" data-c="${esc(b.code)}">Delete</button>`}
+function adminBookingCard(b){const st=adminStatus(b);return `<article class="booking-card"><strong>${clock(bookingStart(b))}–${clock(bookingStart(b)+bookingDuration(b))} · ${esc(b.name)}</strong><p>${esc(b.pkg)} · ${esc(b.code)} · ${esc(b.phone)}</p><p><span class="pill ${esc(st)}">${esc(st)}</span> ${peso(+b.deposit||0)} deposit</p>${adminActions(b,st)}</article>`}
+async function adminAction(button){
+ button.disabled=true;const action=button.dataset.adminAction,code=button.dataset.c,u=CFG.url+"/rest/v1/bookings?code=eq."+encodeURIComponent(code);
+ try{const resp=await adminFetch(u,action==="del"?{method:"DELETE"}:{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:action})});if(!resp.ok)throw new Error("Update failed ("+resp.status+").");
+  if(action==="confirmed"){try{await sendBookingNotice(code,"confirmed")}catch(e){$("#ale").textContent="Booking was confirmed, but notifications could not be sent."}}
+  await adm();refresh();
+ }catch(e){button.disabled=false;$("#ale").textContent=e.message==="SESSION_EXPIRED"?"Your admin session expired. Please log in again.":(e.message||"Couldn't update booking.")}
+}
+$("#admin-search").oninput=()=>renderAdminDashboard();$("#admin-status").onchange=()=>renderAdminDashboard();
+$("#am-prev").onclick=()=>{ADMIN_MONTH.setMonth(ADMIN_MONTH.getMonth()-1);renderAdminDashboard()};$("#am-next").onclick=()=>{ADMIN_MONTH.setMonth(ADMIN_MONTH.getMonth()+1);renderAdminDashboard()};
+async function adm(){
+ try{
+  const r=await adminFetch(CFG.url+"/rest/v1/bookings?select=*&order=created.desc");
+  if(!r.ok){if(r.status===401){clearAdminSession();showAdminLogin("Your admin session expired. Please log in again.")}else{$("#ale").textContent=r.status===403?"Access denied. Check the admin account's booking permissions.":"Couldn't load bookings (server error "+r.status+"). Please try again."}return}
+  ADMIN_BOOKINGS=await r.json();renderAdminDashboard();
+ }catch(e){if(e.message==="SESSION_EXPIRED"){clearAdminSession();showAdminLogin("Your admin session expired. Please log in again.")}else{$("#ale").textContent="Couldn't connect to the admin service. Please try again."}}
+}
+$("#adb").onclick=()=>{$("#adm").classList.remove("hide");$("#adm").scrollIntoView();if(ADMIN_SESSION)adm()};
+$("#alb").onclick=async()=>{
+ const btn=$("#alb");btn.disabled=true;$("#ale").textContent="";
+ try{const r=await fetch(CFG.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({email:$("#ae").value.trim(),password:$("#ap").value})});
+  const j=await r.json().catch(()=>({}));if(!r.ok){$("#ale").textContent=j.msg||j.message||"Wrong email or password.";return}
+  saveAdminSession(j);$("#ap").value="";$("#ale").textContent="";$("#lg").classList.add("hide");$("#bk").classList.remove("hide");await adm()
+ }catch(x){$("#ale").textContent="Can't reach the server. Check your connection."}finally{btn.disabled=false}};
+$("#alo").onclick=()=>{clearAdminSession();$("#bk").classList.add("hide");showAdminLogin("")};
+restoreAdminSession();
+if(ADMIN_SESSION){$("#lg").classList.add("hide");$("#bk").classList.remove("hide");adm()}
+$("#msg").href=CFG.messenger;go(1);refresh();
+</script>
+</body></html>
