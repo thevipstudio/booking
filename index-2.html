@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a session — The VIP Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a110d;--panel:#111c15;--line:#25382b;--tx:#eef2ea;--mut:#93a597;--gold:#e8c46a;--leaf:#4d9468;--bad:#d46a5a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Outfit,system-ui,sans-serif;color:var(--tx);background:radial-gradient(ellipse 70% 40% at 50% 0,#27432f 0,var(--bg) 70%) no-repeat,var(--bg);min-height:100vh}
+header{text-align:center;padding:44px 16px 12px}
+h1{font:700 clamp(34px,7vw,56px)/1.05 "Cormorant Garamond",serif;margin:0;letter-spacing:.01em}
+header p{color:var(--mut);margin:8px auto 0;max-width:46ch}
+main{max-width:720px;margin:0 auto;padding:16px 16px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}
+.card h2{font:700 24px "Cormorant Garamond",serif;margin:0 0 12px}
+.steps{display:flex;gap:6px;margin:14px 0}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--gold)}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:12px;background:#0a110d;color:var(--tx);border:1px solid var(--line);border-radius:8px;font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button{font:600 16px Outfit,sans-serif;border:0;border-radius:8px;padding:12px 20px;cursor:pointer;background:var(--gold);color:#16200f}
+button.ghost{background:none;border:1px solid var(--line);color:var(--tx)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;margin-top:16px;justify-content:space-between}
+.cal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal-h b{font:700 20px "Cormorant Garamond",serif}
+.cal-h button{padding:6px 14px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid span{font-size:12px;color:var(--mut);padding:4px 0}
+.d{aspect-ratio:1;padding:0;background:#0d1812;border:1px solid var(--line);color:var(--tx);font-weight:500;position:relative}
+.d.full,.d:disabled{color:#4b5a4f;background:none;text-decoration:line-through}
+.d.sel{background:var(--gold);color:#16200f;border-color:var(--gold)}
+.d.free::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--leaf)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:8px}
+.s{background:#0d1812;border:1px solid var(--leaf);color:var(--tx);padding:10px 4px;font-size:14px}
+.s.sel{background:var(--gold);color:#16200f;border-color:var(--gold)}
+.s.held{border-color:#8a7a3a;color:#b9a85a}
+.s.booked{border-color:var(--line);color:#5a6a5e}
+.s small{display:block;font-weight:400;font-size:11px}
+.sum{border-left:3px solid var(--gold);padding:4px 14px;margin:8px 0;color:var(--mut)}
+.sum b{color:var(--tx)}
+.pay{background:#0a110d;border:1px dashed var(--leaf);border-radius:10px;padding:14px;margin:12px 0}
+.big{font:700 30px "Cormorant Garamond",serif;color:var(--gold)}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:600}
+.pending{background:#4a3f12;color:#f0d77a}.confirmed{background:#1d4a2c;color:#8fe0a8}.rejected{background:#4d2118;color:#f0a090}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td button{padding:4px 10px;font-size:13px;margin:0 2px 2px 0}
+.hide{display:none}
+.err{color:var(--bad);font-size:14px;margin-top:8px;min-height:20px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:0 16px 40px}
+footer a,footer button{color:var(--mut);background:none;padding:0;font-size:13px;font-weight:400;text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style></head>
+<body>
+<header>
+<h1>The VIP Studio</h1>
+<p>Pick a package, choose an open time, and pay the reservation fee. Your slot is confirmed once we verify your payment.</p>
+</header>
+<main>
+<div class="err" id="net" role="alert"></div>
+<div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
+
+<section class="card" id="s1">
+<h2>Choose your package</h2>
+<label for="pkg">Package</label>
+<select id="pkg"></select>
+<div class="sum" id="pkgsum"></div>
+<div class="row"><span></span><button id="n1" disabled>Pick a date</button></div>
+</section>
+
+<section class="card hide" id="s2">
+<h2>Pick a date and time</h2>
+<div class="cal-h"><button class="ghost" id="prev" aria-label="Previous month">‹</button><b id="mo"></b><button class="ghost" id="next" aria-label="Next month">›</button></div>
+<div class="grid" id="cal"></div>
+<div class="legend"><span>● Has open times</span><span>Crossed out: full or unavailable</span></div>
+<label id="tl" class="hide">Start time</label>
+<div class="slots" id="slots"></div>
+<div class="legend"><span style="color:#b9a85a">Held = awaiting payment</span><span>Booked = confirmed</span></div>
+<div class="row"><button class="ghost" data-go="1">Back</button><button id="n2" disabled>Your details</button></div>
+</section>
+
+<section class="card hide" id="s3">
+<h2>Your details</h2>
+<label for="nm">Full name</label><input id="nm" autocomplete="name">
+<label for="ph">Mobile number</label><input id="ph" type="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
+<label for="em">Email (optional)</label><input id="em" type="email" autocomplete="email">
+<label for="nt">Notes (outfit, theme, number of guests)</label><textarea id="nt" rows="2"></textarea>
+<div class="err" id="e3"></div>
+<div class="row"><button class="ghost" data-go="2">Back</button><button id="n3">Go to payment</button></div>
+</section>
+
+<section class="card hide" id="s4">
+<h2>Pay the reservation fee</h2>
+<div class="sum" id="bsum"></div>
+<div class="pay">
+<div>Send via GCash to <b id="gn"></b> · <b id="gnum"></b></div>
+<div class="big" id="amt"></div>
+<small style="color:var(--mut)">The balance is paid at the studio. Your slot is held for 24 hours while we check your payment.</small>
+</div>
+<label for="rf">GCash reference number</label><input id="rf" inputmode="numeric" placeholder="13-digit reference no.">
+<div class="err" id="e4"></div>
+<div class="row"><button class="ghost" data-go="3">Back</button><button id="n4">Submit booking</button></div>
+</section>
+
+<section class="card hide" id="done">
+<h2>Booking received</h2>
+<p>Your code: <span class="big" id="code"></span></p>
+<p><span class="pill pending">Pending payment check</span></p>
+<p style="color:var(--mut)">Your slot is held, not confirmed yet. We confirm it after verifying your GCash payment. Save your code and check the status below anytime.</p>
+<button class="ghost" onclick="location.reload()">Book another session</button>
+</section>
+
+<section class="card">
+<h2>Check a booking</h2>
+<div style="display:flex;gap:8px"><input id="ck" placeholder="Booking code, e.g. VIP-AB12C"><button id="ckb" style="white-space:nowrap">Check</button></div>
+<p id="ckr" style="margin:12px 0 0"></p>
+</section>
+
+<section class="card hide" id="adm">
+<div id="lg"><h2>Admin login</h2>
+<label for="ae">Email</label><input id="ae" type="email" autocomplete="username">
+<label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password">
+<div class="err" id="ale"></div><div class="row"><span></span><button id="alb">Log in</button></div></div>
+<div id="bk" class="hide"><h2>Bookings</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>Code</th><th>Client</th><th>When</th><th>Paid ref</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row"><button class="ghost" id="alo">Log out</button></div></div>
+</section>
+</main>
+<footer>Brgy. Bacayao, Guimba, Nueva Ecija · <a id="msg" target="_blank" rel="noopener">Message us on Facebook</a> · <button id="adb">Admin</button></footer>
+
+<script>
+const CFG={open:9,close:20,gname:"The VIP Studio",gcash:"0905 347 8728",url:"https://kayormoyfnrramrfdcam.supabase.co",key:"sb_publishable_P4HFmaWzOcDwF9j_k786FA_VqyGS7rP",holdHours:24,messenger:"https://www.facebook.com/share/19vq1phe5j/?mibextid=wwXIfr",
+deposit:p=>Math.min(p,Math.max(100,Math.round(p*0.3/50)*50))};
+// [name, group, price, hours]
+const P=[
+["Photobooth (Retro)","Self shoot",99,1],["Concept Rooms Access (15 mins)","Self shoot",249,1],["Self-Portrait Student / Solo","Self shoot",199,1],["Self-Portrait Duo (2 pax)","Self shoot",499,1],["Self-Portrait Trio (3 pax)","Self shoot",699,1],["Self-Portrait Family / Barkada (5 pax)","Self shoot",899,1],["Studio C Y2K Yearbook","Self shoot",249,1],["Spotlight Series","Self shoot",349,1],
+["VIP Concept Room (1 room, 1 hr)","VIP session",2499,1],["VIP All 8 Rooms (2 hrs)","VIP session",4999,2],["VIP Elite","VIP session",1999,1],["VIP Legacy (0–3 y/o)","VIP session",2499,1],["VIP Spotlight","VIP session",2999,1],["VIP Prime","VIP session",3499,1],["VIP Royale","VIP session",5499,1],["VIP Grand","VIP session",7499,1],["VIP Fur Coat","VIP session",3499,1],
+["Mini Studio Rental (per hour)","Studio rental",1500,1],["Concept Rooms Rental (per hour)","Studio rental",3500,1],
+["Pre-Debut / Outdoor (3 hrs)","Coverage",4499,3],["Event Coverage (4 hrs)","Coverage",5299,4],["Prenup Shoot (2 hrs)","Coverage",5299,2],
+["Civil Wedding Coverage (4 hrs)","Wedding",5499,4],["Church Wedding Coverage (5 hrs)","Wedding",5999,5],["VIP Silver Wedding","Wedding",14999,8],["VIP Gold Wedding","Wedding",28999,8],["VIP Platinum Wedding","Wedding",37999,8]];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const peso=n=>"₱"+n.toLocaleString("en-PH");
+const H=t=>({apikey:CFG.key,"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})});
+const rpc=async(f,body)=>{const r=await fetch(CFG.url+"/rest/v1/rpc/"+f,{method:"POST",headers:H(),body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"error");return j};
+let BK=[];
+async function refresh(){try{const t=new Date();BK=await rpc("get_slots",{d1:iso(t),d2:iso(new Date(t.getTime()+180*864e5))});$("#net").textContent="";
+ if(S.time!==null&&S.pkg&&!ok(S.date,S.time,S.pkg[3]))S.time=null;
+ if(!$("#s2").classList.contains("hide"))drawCal()}catch(x){$("#net").textContent="Can't reach the booking server. Check your connection and try again."}}
+setInterval(()=>{if(!document.hidden)refresh()},15000);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const hr=h=>((h+11)%12+1)+":00 "+(h<12?"AM":"PM");
+const prettyDate=s=>new Date(s+"T00:00").toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+let S={pkg:null,date:null,time:null,m:new Date()};S.m.setDate(1);
+
+function state(date,h){for(const b of BK)if(b.day===date&&h>=b.start_hr&&h<b.start_hr+b.hrs)return b.status==="confirmed"?"booked":"held";return"free"}
+function ok(date,h,n){
+ if(h+n>CFG.close)return false;
+ const now=new Date();if(date===iso(now)&&h<=now.getHours())return false;
+ for(let i=0;i<n;i++)if(state(date,h+i)!=="free")return false;return true}
+const starts=(date,n)=>{const a=[];for(let h=CFG.open;h<CFG.close;h++)if(ok(date,h,n))a.push(h);return a};
+
+function go(n){
+ ["s1","s2","s3","s4","done"].forEach((id,i)=>$("#"+id).classList.toggle("hide",i+1!==n));
+ $$("#steps i").forEach((e,i)=>e.classList.toggle("on",i<n));
+ if(n===2){drawCal();refresh()}
+ if(n===4){const p=S.pkg,d=CFG.deposit(p[2]);$("#bsum").innerHTML=`<b>${p[0]}</b><br>${prettyDate(S.date)}, ${hr(S.time)} – ${hr(S.time+p[3])}<br>Package price ${peso(p[2])}`;$("#amt").textContent=peso(d)+" reservation fee";$("#gn").textContent=CFG.gname;$("#gnum").textContent=CFG.gcash}
+ window.scrollTo({top:0,behavior:"smooth"})}
+$$("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+
+// step 1
+const sel=$("#pkg");sel.innerHTML='<option value="">Select a package…</option>';
+[...new Set(P.map(p=>p[1]))].forEach(g=>{const o=document.createElement("optgroup");o.label=g;P.forEach((p,i)=>{if(p[1]===g)o.insertAdjacentHTML("beforeend",`<option value="${i}">${p[0]} — ${peso(p[2])}</option>`)});sel.appendChild(o)});
+sel.onchange=()=>{const p=P[sel.value];S.pkg=p||null;S.date=S.time=null;$("#n1").disabled=!p;$("#pkgsum").innerHTML=p?`<b>${peso(p[2])}</b> · takes about ${p[3]} hour${p[3]>1?"s":""}<br>Reservation fee: <b>${peso(CFG.deposit(p[2]))}</b>`:""};
+$("#n1").onclick=()=>go(2);
+
+// step 2
+function drawCal(){
+ const m=S.m,y=m.getFullYear(),mo=m.getMonth(),n=S.pkg[3],today=iso(new Date());
+ $("#mo").textContent=m.toLocaleDateString("en-PH",{month:"long",year:"numeric"});
+ let h="Sun Mon Tue Wed Thu Fri Sat".split(" ").map(d=>`<span>${d}</span>`).join("");
+ for(let i=0;i<m.getDay();i++)h+="<span></span>";
+ for(let d=1;d<=new Date(y,mo+1,0).getDate();d++){
+  const s=iso(new Date(y,mo,d)),past=s<today,free=!past&&starts(s,n).length>0;
+  h+=`<button class="d ${free?"free":"full"} ${s===S.date?"sel":""}" data-d="${s}" ${free?"":"disabled"} aria-label="${prettyDate(s)}">${d}</button>`}
+ $("#cal").innerHTML=h;
+ $$(".d.free").forEach(b=>b.onclick=()=>{S.date=b.dataset.d;S.time=null;drawCal()});
+ const t=S.date;$("#tl").classList.toggle("hide",!t);$("#slots").innerHTML="";
+ if(t){$("#tl").textContent="Start times on "+prettyDate(t);
+  for(let h=CFG.open;h<CFG.close;h++){const st=state(t,h),fit=ok(t,h,n);
+   $("#slots").insertAdjacentHTML("beforeend",`<button class="s ${st} ${h===S.time?"sel":""}" data-h="${h}" ${fit?"":"disabled"}>${hr(h)}<small>${fit?"Available":st==="free"?"Too late":st==="held"?"Held":"Booked"}</small></button>`)}
+  $$(".s").forEach(b=>b.onclick=()=>{S.time=+b.dataset.h;drawCal()})}
+ $("#n2").disabled=!(S.date&&S.time!==null)}
+$("#prev").onclick=()=>{S.m.setMonth(S.m.getMonth()-1);drawCal()};
+$("#next").onclick=()=>{S.m.setMonth(S.m.getMonth()+1);drawCal()};
+$("#n2").onclick=()=>go(3);
+
+// step 3
+$("#n3").onclick=()=>{
+ const nm=$("#nm").value.trim(),ph=$("#ph").value.replace(/[\s-]/g,"");
+ if(nm.length<2)return $("#e3").textContent="Enter your full name.";
+ if(!/^(09|\+639)\d{9}$/.test(ph))return $("#e3").textContent="Enter a valid mobile number, like 09171234567.";
+ $("#e3").textContent="";go(4)};
+
+// step 4
+$("#n4").onclick=async()=>{
+ const rf=$("#rf").value.replace(/\s/g,""),p=S.pkg,btn=$("#n4");
+ if(!/^\d{10,16}$/.test(rf))return $("#e4").textContent="Enter the GCash reference number from your receipt (10–16 digits).";
+ btn.disabled=true;$("#e4").textContent="";
+ try{const code=await rpc("create_booking",{p_pkg:p[0],p_price:p[2],p_deposit:CFG.deposit(p[2]),p_hrs:p[3],p_day:S.date,p_start:S.time,p_name:$("#nm").value.trim(),p_phone:$("#ph").value.trim(),p_email:$("#em").value.trim(),p_notes:$("#nt").value.trim(),p_ref:rf});
+  $("#code").textContent=code;go(5)}
+ catch(x){const m=x.message||"";
+  if(m.includes("SLOT_TAKEN")){$("#e4").textContent="Sorry, someone just took that time. Please pick another.";refresh();setTimeout(()=>go(2),1800)}
+  else if(m.includes("REF_USED"))$("#e4").textContent="That reference number was already used.";
+  else $("#e4").textContent="Couldn't submit. Check your connection and try again."}
+ btn.disabled=false};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+// status check
+$("#ckb").onclick=async()=>{
+ const c=$("#ck").value.trim().toUpperCase(),r=$("#ckr");
+ try{const b=(await rpc("check_booking",{p_code:c}))[0];
+  if(!b){r.textContent="No booking found for that code.";return}
+  const st=b.expired?"expired":b.status;
+  const msg={pending:"Pending payment check. Your slot is held, not yet confirmed.",confirmed:"Confirmed. See you at the studio!",rejected:"Not confirmed. We couldn't verify the payment. Message us.",expired:"Expired. The hold ran out before payment was verified."}[st];
+  r.innerHTML=`<span class="pill ${b.expired?"rejected":b.status}">${st}</span> ${esc(b.pkg)}, ${prettyDate(b.day)}, ${hr(b.start_hr)}<br><small style="color:var(--mut)">${msg}</small>`}
+ catch(x){r.textContent="Couldn't check right now. Try again."}};
+
+// admin (Supabase Auth login; only the signed-in owner can read or change bookings)
+let TOK=null;
+async function adm(){
+ const r=await fetch(CFG.url+"/rest/v1/bookings?select=*&order=created.desc",{headers:H(TOK)});
+ if(!r.ok){TOK=null;$("#bk").classList.add("hide");$("#lg").classList.remove("hide");$("#ale").textContent="Session ended. Log in again.";return}
+ const b=await r.json();
+ $("#rows").innerHTML=b.map(x=>{const exp=x.status==="pending"&&Date.now()>new Date(x.created).getTime()+864e5;
+  return `<tr><td>${x.code}</td><td>${esc(x.name)}<br>${esc(x.phone)}</td><td>${x.day}<br>${hr(x.start_hr)}<br>${esc(x.pkg)}</td><td>${esc(x.ref)}<br>${peso(x.deposit)}</td><td><span class="pill ${x.status}">${x.status}${exp?" (hold expired)":""}</span><br>${x.status==="pending"?`<button data-a="confirmed" data-c="${x.code}">Confirm</button><button class="ghost" data-a="rejected" data-c="${x.code}">Reject</button>`:`<button class="ghost" data-a="del" data-c="${x.code}">Delete</button>`}</td></tr>`}).join("")||'<tr><td colspan="5">No bookings yet.</td></tr>';
+ $$("#rows button").forEach(k=>k.onclick=async()=>{
+  const u=CFG.url+"/rest/v1/bookings?code=eq."+encodeURIComponent(k.dataset.c);
+  await fetch(u,k.dataset.a==="del"?{method:"DELETE",headers:H(TOK)}:{method:"PATCH",headers:H(TOK),body:JSON.stringify({status:k.dataset.a})});
+  adm();refresh()})}
+$("#adb").onclick=()=>{$("#adm").classList.remove("hide");$("#adm").scrollIntoView()};
+$("#alb").onclick=async()=>{
+ try{const r=await fetch(CFG.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({email:$("#ae").value.trim(),password:$("#ap").value})});
+  const j=await r.json();if(!r.ok){$("#ale").textContent="Wrong email or password.";return}
+  TOK=j.access_token;$("#ap").value="";$("#ale").textContent="";$("#lg").classList.add("hide");$("#bk").classList.remove("hide");adm()}
+ catch(x){$("#ale").textContent="Can't reach the server."}};
+$("#alo").onclick=()=>{TOK=null;$("#bk").classList.add("hide");$("#lg").classList.remove("hide")};
+$("#msg").href=CFG.messenger;go(1);refresh();
+</script>
+</body></html>
