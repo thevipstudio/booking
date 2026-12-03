@@ -228,25 +228,69 @@ $("#ckb").onclick=async()=>{
   r.innerHTML=`<span class="pill ${b.expired?"rejected":b.status}">${st}</span> ${esc(b.pkg)}, ${prettyDate(b.day)}, ${hr(b.start_hr)}<br><small style="color:var(--mut)">${msg}</small>`}
  catch(x){r.textContent="Couldn't check right now. Try again."}};
 
-// admin (Supabase Auth login; only the signed-in owner can read or change bookings)
-let TOK=null;
+// Admin authentication: retain the Supabase session across page refreshes and refresh access tokens.
+let TOK=null, ADMIN_SESSION=null, refreshInFlight=null;
+const ADMIN_SESSION_KEY="vipstudio_admin_session_v1";
+function saveAdminSession(j){
+ ADMIN_SESSION={access_token:j.access_token,refresh_token:j.refresh_token||ADMIN_SESSION?.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
+ TOK=ADMIN_SESSION.access_token;
+ try{sessionStorage.setItem(ADMIN_SESSION_KEY,JSON.stringify(ADMIN_SESSION))}catch(e){}
+}
+function clearAdminSession(){TOK=null;ADMIN_SESSION=null;try{sessionStorage.removeItem(ADMIN_SESSION_KEY)}catch(e){}}
+function restoreAdminSession(){
+ try{const raw=sessionStorage.getItem(ADMIN_SESSION_KEY);if(raw){ADMIN_SESSION=JSON.parse(raw);TOK=ADMIN_SESSION.access_token||null}}catch(e){clearAdminSession()}
+}
+async function refreshAdminToken(){
+ if(refreshInFlight)return refreshInFlight;
+ if(!ADMIN_SESSION?.refresh_token)throw new Error("SESSION_EXPIRED");
+ refreshInFlight=(async()=>{
+  const r=await fetch(CFG.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:ADMIN_SESSION.refresh_token})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token){clearAdminSession();throw new Error("SESSION_EXPIRED")}
+  saveAdminSession(j);return TOK;
+ })();
+ try{return await refreshInFlight}finally{refreshInFlight=null}
+}
+async function validAdminToken(){
+ if(!ADMIN_SESSION?.access_token)throw new Error("SESSION_EXPIRED");
+ if(!ADMIN_SESSION.expires_at||ADMIN_SESSION.expires_at<=Math.floor(Date.now()/1000)+60)await refreshAdminToken();
+ return TOK;
+}
+async function adminFetch(url,options={}){
+ await validAdminToken();
+ let r=await fetch(url,{...options,headers:{...(options.headers||{}),...H(TOK)}});
+ if(r.status===401){await refreshAdminToken();r=await fetch(url,{...options,headers:{...(options.headers||{}),...H(TOK)}})}
+ return r;
+}
+function showAdminLogin(message=""){$("#bk").classList.add("hide");$("#lg").classList.remove("hide");$("#ale").textContent=message}
 async function adm(){
- const r=await fetch(CFG.url+"/rest/v1/bookings?select=*&order=created.desc",{headers:H(TOK)});
- if(!r.ok){TOK=null;$("#bk").classList.add("hide");$("#lg").classList.remove("hide");$("#ale").textContent="Session ended. Log in again.";return}
- const b=await r.json();
- $("#rows").innerHTML=b.map(x=>{const exp=x.status==="pending"&&Date.now()>new Date(x.created).getTime()+864e5;
-  return `<tr><td>${x.code}</td><td>${esc(x.name)}<br>${esc(x.phone)}</td><td>${x.day}<br>${hr(x.start_hr)}<br>${esc(x.pkg)}</td><td>${esc(x.ref)}<br>${peso(x.deposit)}</td><td><span class="pill ${x.status}">${x.status}${exp?" (hold expired)":""}</span><br>${x.status==="pending"?`<button data-a="confirmed" data-c="${x.code}">Confirm</button><button class="ghost" data-a="rejected" data-c="${x.code}">Reject</button>`:`<button class="ghost" data-a="del" data-c="${x.code}">Delete</button>`}</td></tr>`}).join("")||'<tr><td colspan="5">No bookings yet.</td></tr>';
- $$("#rows button").forEach(k=>k.onclick=async()=>{
-  const u=CFG.url+"/rest/v1/bookings?code=eq."+encodeURIComponent(k.dataset.c);
-  await fetch(u,k.dataset.a==="del"?{method:"DELETE",headers:H(TOK)}:{method:"PATCH",headers:H(TOK),body:JSON.stringify({status:k.dataset.a})});
-  adm();refresh()})}
-$("#adb").onclick=()=>{$("#adm").classList.remove("hide");$("#adm").scrollIntoView()};
+ try{
+  const r=await adminFetch(CFG.url+"/rest/v1/bookings?select=*&order=created.desc");
+  if(!r.ok){if(r.status===401){clearAdminSession();showAdminLogin("Your admin session expired. Please log in again.")}else{$("#ale").textContent=r.status===403?"Access denied. Check the admin account's booking permissions.":"Couldn't load bookings (server error "+r.status+"). Please try again."}return}
+  const b=await r.json();
+  $("#rows").innerHTML=b.map(x=>{const exp=x.status==="pending"&&Date.now()>new Date(x.created).getTime()+864e5;
+   return `<tr><td>${esc(x.code)}</td><td>${esc(x.name)}<br>${esc(x.phone)}</td><td>${esc(x.day)}<br>${hr(x.start_hr)}<br>${esc(x.pkg)}</td><td>${esc(x.ref)}<br>${peso(x.deposit)}</td><td><span class="pill ${esc(x.status)}">${esc(x.status)}${exp?" (hold expired)":""}</span><br>${x.status==="pending"?`<button data-a="confirmed" data-c="${esc(x.code)}">Confirm</button><button class="ghost" data-a="rejected" data-c="${esc(x.code)}">Reject</button>`:`<button class="ghost" data-a="del" data-c="${esc(x.code)}">Delete</button>`}</td></tr>`}).join("")||'<tr><td colspan="5">No bookings yet.</td></tr>';
+  $$("#rows button").forEach(k=>k.onclick=async()=>{
+   k.disabled=true;const u=CFG.url+"/rest/v1/bookings?code=eq."+encodeURIComponent(k.dataset.c);
+   try{const resp=await adminFetch(u,k.dataset.a==="del"?{method:"DELETE"}:{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:k.dataset.a})});
+    if(!resp.ok)throw new Error("Update failed ("+resp.status+").");await adm();refresh()
+   }catch(e){
+    k.disabled=false;
+    $("#ale").textContent=e.message==="SESSION_EXPIRED" ? "Your admin session expired. Please log in again." : (e.message || "Couldn't update booking.");
+   }
+  });
+ }catch(e){if(e.message==="SESSION_EXPIRED"){clearAdminSession();showAdminLogin("Your admin session expired. Please log in again.")}else{$("#ale").textContent="Couldn't connect to the admin service. Please try again."}}
+}
+$("#adb").onclick=()=>{$("#adm").classList.remove("hide");$("#adm").scrollIntoView();if(ADMIN_SESSION)adm()};
 $("#alb").onclick=async()=>{
+ const btn=$("#alb");btn.disabled=true;$("#ale").textContent="";
  try{const r=await fetch(CFG.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({email:$("#ae").value.trim(),password:$("#ap").value})});
-  const j=await r.json();if(!r.ok){$("#ale").textContent="Wrong email or password.";return}
-  TOK=j.access_token;$("#ap").value="";$("#ale").textContent="";$("#lg").classList.add("hide");$("#bk").classList.remove("hide");adm()}
- catch(x){$("#ale").textContent="Can't reach the server."}};
-$("#alo").onclick=()=>{TOK=null;$("#bk").classList.add("hide");$("#lg").classList.remove("hide")};
+  const j=await r.json().catch(()=>({}));if(!r.ok){$("#ale").textContent=j.msg||j.message||"Wrong email or password.";return}
+  saveAdminSession(j);$("#ap").value="";$("#ale").textContent="";$("#lg").classList.add("hide");$("#bk").classList.remove("hide");await adm()
+ }catch(x){$("#ale").textContent="Can't reach the server. Check your connection."}finally{btn.disabled=false}};
+$("#alo").onclick=()=>{clearAdminSession();$("#bk").classList.add("hide");showAdminLogin("")};
+restoreAdminSession();
+if(ADMIN_SESSION){$("#lg").classList.add("hide");$("#bk").classList.remove("hide");adm()}
 $("#msg").href=CFG.messenger;go(1);refresh();
 </script>
 </body></html>
