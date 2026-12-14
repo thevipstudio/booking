@@ -98,12 +98,15 @@ function availableSlots(date){
  const candidates=new Set();
  const first=minutes(APP_CONFIG.openTime),last=minutes(APP_CONFIG.lastStartTime);
  const dayStart=dateTime(date,"00:00"),dayEnd=new Date(dayStart.getTime()+86400000);
- // Keep the normal picker on a 30-minute grid for the whole day.
- for(let m=first;m<=last;m+=30)candidates.add(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
- // Add only the two package-aware boundary choices beside each occupied period:
- // one package-duration + turnover gap before it, and one turnover gap after it.
+ // If the day is empty, offer the normal 30-minute schedule.
+ // Once a booking/block exists, expose only the next adjacent choices around
+ // occupied periods. Further slots appear progressively as adjacent slots book.
  const occupied=availability.map(x=>({start:new Date(x.starts_at),end:new Date(x.ends_at)}))
-  .filter(x=>x.start<dayEnd&&x.end>dayStart);
+  .filter(x=>x.start<dayEnd&&x.end>dayStart)
+  .sort((a,b)=>a.start-b.start);
+ if(occupied.length===0){
+  for(let m=first;m<=last;m+=30)candidates.add(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
+ }
  const duration=reserveMinutes(selected.pkg);
  const gap=APP_CONFIG.turnoverMinutes;
  for(const item of occupied){
