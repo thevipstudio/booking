@@ -26,13 +26,28 @@
 <div id="adminDashboard" class="hidden"><div class="row" style="margin-top:0"><h2 style="margin:0">Admin dashboard</h2><button class="secondary" id="adminLogout">Log out</button></div><div class="stats"><div class="stat"><b id="statTotal">0</b><span>Total bookings</span></div><div class="stat"><b id="statPending">0</b><span>Pending</span></div><div class="stat"><b id="statConfirmed">0</b><span>Confirmed</span></div><div class="stat"><b id="statBlocked">0</b><span>Blocked periods</span></div></div><div class="tabs"><button class="active" data-tab="bookings">Bookings</button><button data-tab="blocks">Unavailable dates / times</button><button data-tab="settings">Settings</button></div>
 <div id="tab-bookings"><div class="grid2"><div><label for="bookingFilter">Filter status</label><select id="bookingFilter"><option value="all">All bookings</option><option>pending</option><option>confirmed</option><option>rejected</option><option>cancelled</option></select></div><div><label for="bookingSearch">Search name, code, phone</label><input id="bookingSearch" placeholder="Search bookings"></div></div><div class="row end"><button class="secondary" id="refreshAdmin">Refresh list</button></div><div class="table-wrap"><table><thead><tr><th>Code / Client</th><th>Package</th><th>Schedule</th><th>Reserved</th><th>Payment / Notes</th><th>Status / Actions</th></tr></thead><tbody id="bookingRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></div>
 <div id="tab-blocks" class="hidden"><h3>Block a date or time</h3><p class="muted">Blocked periods cannot be booked by clients. Select the same start/end date for a time block, or use all-day to block a full day.</p><div class="grid2"><div><label for="blockStartDate">Start date</label><input id="blockStartDate" type="date"></div><div><label for="blockEndDate">End date</label><input id="blockEndDate" type="date"></div><div><label for="blockStartTime">Start time</label><input id="blockStartTime" type="time" value="09:00"></div><div><label for="blockEndTime">End time</label><input id="blockEndTime" type="time" value="20:00"></div></div><label><input id="blockAllDay" type="checkbox" style="width:auto;min-height:0;margin-right:7px">Block full day(s)</label><label for="blockReason">Reason (optional)</label><input id="blockReason" maxlength="160" placeholder="Private event / maintenance"><div id="blockError" class="error"></div><div class="row end"><button id="addBlock">Save unavailable period</button></div><h3 style="margin-top:26px">Existing unavailable periods</h3><div class="table-wrap"><table><thead><tr><th>Period</th><th>Reason</th><th>Action</th></tr></thead><tbody id="blockRows"></tbody></table></div></div>
-<div id="tab-settings" class="hidden"><h3>Studio booking settings</h3><p class="muted">Default start-time window is 9:00 AM–8:00 PM, Asia/Manila. Clients can select start times in 10-minute intervals. The reservation duration is 2× the package duration, with a 10-minute turnover buffer after each reservation.</p><p class="muted">Update Messenger link, GCash details, studio opening hours and package prices in <code>index.html</code> → <code>APP_CONFIG</code> and the <code>packages</code> seed section in <code>supabaseClient/schema.sql</code>. Keep the Supabase service-role key and Resend API key out of this file.</p><p class="small">The browser only contains the Supabase publishable/anon key. Database permissions and RPC functions enforce booking and admin access.</p></div>
+<div id="tab-settings" class="hidden"><h3>Studio booking settings</h3><p class="muted">Default start-time window is 9:00 AM–8:00 PM, Asia/Manila. Clients can select start times in 10-minute intervals. The reservation duration is 2× the package duration, with a 10-minute turnover buffer after each reservation.</p><p class="muted">Update Messenger link, GCash details, studio opening hours and package prices in <code>index.html</code> → <code>APP_CONFIG</code> and the <code>packages</code> seed section in <code>supabase/schema.sql</code>. Keep the Supabase service-role key and Resend API key out of this file.</p><p class="small">The browser only contains the Supabase publishable/anon key. Database permissions and RPC functions enforce booking and admin access.</p></div>
 </div></section>
 </div>
 <footer>Brgy. Bacayao, Guimba, Nueva Ecija · <a id="footerMessenger" href="#" target="_blank" rel="noopener">Message The VIP Studio</a></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabaseClient/supabaseClient-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// PUBLIC CONFIG ONLY. Never put a service_role key or Resend key in this file.
+(function(){
+  function loadFallback(){
+    if(window.supabase && window.supabase.createClient) return;
+    var fallback=document.createElement("script");
+    fallback.src="https://unpkg.com/@supabase/supabase-js@2";
+    fallback.onerror=function(){console.error("Both Supabase CDN sources failed to load.");};
+    document.head.appendChild(fallback);
+  }
+  var primary=document.createElement("script");
+  primary.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  primary.onload=function(){if(!window.supabase || !window.supabase.createClient) loadFallback();};
+  primary.onerror=loadFallback;
+  document.head.appendChild(primary);
+})();
+</script>
+<script>// PUBLIC CONFIG ONLY. Never put a service_role key or Resend key in this file.
 const APP_CONFIG={supabaseUrl:"https://njmwrhjiixmgwsztkzeg.supabase.co",supabaseAnonKey:"sb_publishable_ui7RZ2Wba3CmI-9A49kAMw_o-yoEhDl",messengerUrl:"https://www.facebook.com/share/19vq1phe5j/?mibextid=wwXIfr",studioName:"The VIP Studio",timezone:"Asia/Manila",openTime:"09:00",lastStartTime:"20:00",turnoverMinutes:10,bookingWindowDays:180,gcashName:"The VIP Studio",gcashNumber:"0905 347 8728"};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const money=n=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP",maximumFractionDigits:0}).format(n);const pad=n=>String(n).padStart(2,"0");const localDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const timeLabel=t=>{const [h,m]=t.split(":").map(Number);return `${(h%12)||12}:${pad(m)} ${h<12?"AM":"PM"}`};const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const fmtDate=s=>new Date(`${s}T12:00:00+08:00`).toLocaleDateString("en-PH",{weekday:"short",year:"numeric",month:"short",day:"numeric"});
 let supabaseClient=null,packages=[],availability=[],selected={pkg:null,date:null,time:null},month=new Date();month.setDate(1);let currentBooking=null,adminBookings=[],adminBlocks=[];
@@ -102,9 +117,7 @@ $("#adminLoginButton").onclick = async function () {
  btn.textContent = "Signing in…";
  errorBox.textContent = "";
  try {
-  if (!window.supabase?.createClient) {
-   throw new Error("Supabase client library did not load. Check your internet connection and reload the page.");
-  }
+  await waitForSupabaseLibrary();
   if (!email || !password) throw new Error("Enter your admin email and password.");
   // Use the same configured Supabase client as the booking app when available.
   if (!supabaseClient) {
@@ -150,15 +163,23 @@ $$('[data-tab]').forEach(btn=>btn.onclick=()=>{$$('[data-tab]').forEach(x=>x.cla
 $("#blockAllDay").onchange=()=>{$("#blockStartTime").disabled=$("#blockEndTime").disabled=$("#blockAllDay").checked};
 $("#addBlock").onclick=async()=>{showError("#blockError","");const sd=$("#blockStartDate").value,ed=$("#blockEndDate").value||sd,all=$("#blockAllDay").checked,st=all?"00:00":$("#blockStartTime").value,en=all?"23:59":$("#blockEndTime").value;if(!sd||!ed||ed<sd||(!all&&minutes(en)<=minutes(st)))return showError("#blockError","Enter a valid date range and time range.");try{const starts_at=`${sd}T${st}:00+08:00`,ends_at=`${ed}T${en}:00+08:00`;const {error}=await supabaseClient.from("booking_blocks").insert({starts_at,ends_at,reason:$("#blockReason").value.trim()||"Unavailable"});if(error)throw error;$("#blockReason").value="";await loadAdminBlocks();await loadAvailability();showError("#blockError","Unavailable period saved.")}catch(e){showError("#blockError",e.message||"Could not save unavailable period.")}};
 async function loadAdminBlocks(){const {data,error}=await supabaseClient.from("booking_blocks").select("*").order("starts_at");if(error)throw error;adminBlocks=data||[];$("#statBlocked").textContent=adminBlocks.length;$("#blockRows").innerHTML=adminBlocks.map(b=>`<tr><td>${new Date(b.starts_at).toLocaleString("en-PH",{timeZone:APP_CONFIG.timezone})}<br>to ${new Date(b.ends_at).toLocaleString("en-PH",{timeZone:APP_CONFIG.timezone})}</td><td>${esc(b.reason||"Unavailable")}</td><td><button class="danger" data-delete-block="${b.id}">Remove</button></td></tr>`).join("")||'<tr><td colspan="3">No blocked periods.</td></tr>';$$('[data-delete-block]').forEach(btn=>btn.onclick=async()=>{if(!confirm("Remove this unavailable period?"))return;const {error}=await supabaseClient.from("booking_blocks").delete().eq("id",btn.dataset.deleteBlock);if(error)return alert(error.message);await loadAdminBlocks();await loadAvailability()})}
+async function waitForSupabaseLibrary(timeoutMs=15000){
+ const started=Date.now();
+ while(Date.now()-started<timeoutMs){
+  if(window.supabase && typeof window.supabase.createClient==="function") return;
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ throw new Error("Supabase JavaScript library could not load from jsDelivr or unpkg. Check network access, content blockers, or CDN availability.");
+}
 async function init(){
  try{
   if(!configReady()){
    $("#configNotice").classList.remove("hidden");
-   $("#configNotice").textContent="Setup required: edit APP_CONFIG in index.html with your Supabase project URL and publishable/anon key, then run supabaseClient/schema.sql. The site is not connected yet.";
+   $("#configNotice").textContent="Setup required: edit APP_CONFIG in index.html with your Supabase project URL and publishable/anon key, then run supabase/schema.sql. The site is not connected yet.";
    $("#packageSelect").innerHTML='<option value="">Connect Supabase to load packages</option>';
    return;
   }
-  if(!window.supabase?.createClient) throw new Error("Supabase client library did not load. Check your internet connection or CDN access.");
+  await waitForSupabaseLibrary();
   supabaseClient=window.supabase.createClient(APP_CONFIG.supabaseUrl,APP_CONFIG.supabaseAnonKey);
   $("#footerMessenger").href=APP_CONFIG.messengerUrl;
   await loadPackages();
