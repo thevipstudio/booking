@@ -98,29 +98,30 @@ function availableSlots(date){
  const candidates=new Set();
  const first=minutes(APP_CONFIG.openTime),last=minutes(APP_CONFIG.lastStartTime);
  const dayStart=dateTime(date,"00:00"),dayEnd=new Date(dayStart.getTime()+86400000);
- // If the day is empty, offer the normal 30-minute schedule.
- // Once a booking/block exists, expose only the next adjacent choices around
- // occupied periods. Further slots appear progressively as adjacent slots book.
  const occupied=availability.map(x=>({start:new Date(x.starts_at),end:new Date(x.ends_at)}))
   .filter(x=>x.start<dayEnd&&x.end>dayStart)
   .sort((a,b)=>a.start-b.start);
- if(occupied.length===0){
-  for(let m=first;m<=last;m+=30)candidates.add(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
- }
  const duration=reserveMinutes(selected.pkg);
  const gap=APP_CONFIG.turnoverMinutes;
- for(const item of occupied){
-  const before=new Date(item.start.getTime()-(duration+gap)*60000);
-  const after=new Date(item.end.getTime()+gap*60000);
-  for(const d of [before,after]){
-   if(d<dayStart||d>=dayEnd)continue;
-   const h=d.getHours(),m=d.getMinutes();
-   const total=h*60+m;
-   if(total<first||total>last)continue;
-   candidates.add(`${pad(h)}:${pad(m)}`);
+ if(occupied.length===0){
+  // Empty day only: standard 30-minute choices.
+  for(let m=first;m<=last;m+=30)candidates.add(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
+ }else{
+  // Booked/blocked day: DO NOT show the standard schedule. Only show
+  // the immediately adjacent package-aware slot before/after each occupied period.
+  for(const item of occupied){
+   const before=new Date(item.start.getTime()-(duration+gap)*60000);
+   const after=new Date(item.end.getTime()+gap*60000);
+   for(const d of [before,after]){
+    if(d<dayStart||d>=dayEnd)continue;
+    const h=d.getHours(),m=d.getMinutes(),total=h*60+m;
+    if(total<first||total>last)continue;
+    candidates.add(`${pad(h)}:${pad(m)}`);
+   }
   }
  }
- return [...candidates].sort((a,b)=>minutes(a)-minutes(b)).filter(t=>isSlotFree(date,t,selected.pkg));
+ return [...candidates].sort((a,b)=>minutes(a)-minutes(b))
+  .filter(t=>isSlotFree(date,t,selected.pkg));
 }
 function drawCalendar(){if(!selected.pkg)return;const y=month.getFullYear(),m=month.getMonth();$("#monthLabel").textContent=month.toLocaleDateString("en-PH",{month:"long",year:"numeric"});let html=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div class="dow">${x}</div>`).join("");for(let i=0;i<new Date(y,m,1).getDay();i++)html+='<div></div>';const count=new Date(y,m+1,0).getDate(),today=localDate(new Date()),max=new Date();max.setDate(max.getDate()+APP_CONFIG.bookingWindowDays);for(let d=1;d<=count;d++){const date=localDate(new Date(y,m,d)),valid=date>=today&&date<=localDate(max),free=valid&&availableSlots(date).length>0;html+=`<button class="day ${free?"available":""} ${selected.date===date?"selected":""}" data-date="${date}" ${free?"":"disabled"}>${d}</button>`}$("#calendar").innerHTML=html;$$('#calendar [data-date]').forEach(b=>b.onclick=()=>{selected.date=b.dataset.date;selected.time=null;drawCalendar();drawSlots()});$("#slotLabel").classList.toggle("hidden",!selected.date);$("#slots").innerHTML="";if(selected.date)drawSlots();$("#toDetails").disabled=!(selected.date&&selected.time)}
 function drawSlots(){const date=selected.date;$("#slots").innerHTML="";if(!date)return;const slots=availableSlots(date);if(!slots.length){$("#slots").innerHTML='<p class="muted">No available start times for this package on this date.</p>';return}slots.forEach(t=>{const b=document.createElement("button");b.className="slot"+(selected.time===t?" selected":"");b.textContent=timeLabel(t);b.onclick=()=>{selected.time=t;drawSlots();$("#toDetails").disabled=false};$("#slots").appendChild(b)})}
