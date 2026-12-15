@@ -8,6 +8,35 @@
 :root{--bg:#0a110d;--panel:#111c15;--panel2:#0d1812;--line:#293b2e;--text:#eef2ea;--muted:#9aab9e;--gold:#e8c46a;--green:#73b887;--red:#d97868;--yellow:#b9a85a;--shadow:0 18px 60px #0005}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 75% 38% at 50% 0,#27432f 0,var(--bg) 75%);background-color:var(--bg);color:var(--text);font:15px/1.55 Outfit,system-ui,sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:12px 17px;font-weight:700;background:var(--gold);color:#17200f}button:disabled{opacity:.42;cursor:not-allowed}button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}button.danger{background:#51251f;color:#ffd5cc}a{color:var(--gold)}header{text-align:center;padding:44px 16px 16px}h1{font:700 clamp(38px,7vw,58px)/1 "Cormorant Garamond",serif;margin:0}header p{color:var(--muted);max-width:620px;margin:12px auto 0}.wrap{width:min(1050px,calc(100% - 28px));margin:auto;padding:12px 0 58px}.notice{padding:11px 14px;border:1px solid #7b6933;background:#322b16;border-radius:10px;color:#f4df9b;margin:8px 0 16px}.card{background:linear-gradient(145deg,#142119,#101a14);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,24px);margin:14px 0;box-shadow:var(--shadow)}h2{font:700 27px/1.1 "Cormorant Garamond",serif;margin:0 0 15px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#09120c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:12px;min-height:46px}textarea{resize:vertical}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.steps{display:flex;gap:7px;margin:18px 0}.steps span{height:4px;background:var(--line);border-radius:5px;flex:1}.steps span.active{background:var(--gold)}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}.row.end{justify-content:flex-end}.price{font:700 29px "Cormorant Garamond",serif;color:var(--gold)}.summary{border-left:3px solid var(--gold);padding:7px 13px;background:#0b140e;color:var(--muted);border-radius:0 8px 8px 0;margin:12px 0}.summary strong{color:var(--text)}.calendar-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0}.calendar-head strong{font:700 22px "Cormorant Garamond",serif}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.calendar .dow{text-align:center;color:var(--muted);font-size:11px;padding:5px}.day{position:relative;min-height:42px;padding:6px 2px;background:#0a140d;border:1px solid var(--line);color:var(--text);font-size:13px}.day.available:after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;background:var(--green);border-radius:50%;transform:translateX(-50%)}.day.selected{background:var(--gold);color:#17200f;border-color:var(--gold)}.day:disabled{opacity:.28;text-decoration:line-through;cursor:not-allowed}.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px;margin-top:10px}.slot{padding:10px 4px;background:#0b160f;border:1px solid #416c4d;color:var(--text);font-size:13px}.slot.selected{background:var(--gold);color:#17200f;border-color:var(--gold)}.slot:disabled{opacity:.28;border-color:var(--line)}.hidden{display:none!important}#adminPanel{scroll-margin-top:20px}#adminTopToggle,#adminLoginButton{pointer-events:auto;position:relative;z-index:5}#adminPanel{position:relative;z-index:4}#adminPanel button,#adminPanel input{pointer-events:auto}.error{color:#ff9b8c;min-height:20px;font-size:13px;margin-top:8px}.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#393218;color:#f1d87c}.tag.confirmed{background:#173d27;color:#9be0ae}.tag.rejected,.tag.cancelled{background:#51251f;color:#ffb5a8}.tag.pending{background:#393218;color:#f1d87c}.tag.blocked{background:#343a35;color:#b8c4ba}.paybox{padding:15px;border:1px dashed #63856b;border-radius:12px;background:#09130d;margin:12px 0}.big{font:700 32px "Cormorant Garamond",serif;color:var(--gold)}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}.actions{display:flex;gap:5px;flex-wrap:wrap}.actions button{padding:6px 9px;font-size:12px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tabs button.active{background:var(--gold);color:#17200f}.tabs button:not(.active){background:transparent;border:1px solid var(--line);color:var(--text)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.stat{padding:13px;background:#0b150f;border:1px solid var(--line);border-radius:10px}.stat b{font:700 26px "Cormorant Garamond",serif;color:var(--gold);display:block}.stat span{font-size:11px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 12px 30px}.linkbtn{display:inline-block;padding:12px 16px;border-radius:9px;background:#187b4b;color:white;text-decoration:none;font-weight:700}.package-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.package{border:1px solid var(--line);background:#0b150f;border-radius:11px;padding:13px}.package b{display:block}.package .small{margin-top:4px}@media(max-width:600px){.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.row{align-items:stretch}.row button{flex:1}.calendar{gap:3px}.day{min-height:38px}}
 .modal-backdrop{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;z-index:1000}.modal-card{width:min(440px,100%);background:linear-gradient(145deg,#17251b,#0d1711);border:1px solid #63856b;border-radius:16px;padding:22px;box-shadow:0 20px 70px #0009}.modal-card h3{margin:0 0 8px;font:700 25px "Cormorant Garamond",serif}.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}.modal-actions button{min-width:110px}@media(max-width:480px){.modal-actions{flex-direction:column-reverse}.modal-actions button{width:100%}}
+
+/* Modal scrolling fix: keep long admin forms usable on desktop and mobile. */
+.modal-backdrop{
+  align-items:flex-start !important;
+  justify-content:center;
+  overflow-y:auto !important;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  touch-action:pan-y;
+}
+.modal-card{
+  width:min(820px,100%);
+  max-height:calc(100dvh - 30px);
+  overflow-y:auto !important;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  margin:auto;
+  flex:0 0 auto;
+}
+.modal-card .slots{touch-action:pan-y;}
+@supports not (height:100dvh){.modal-card{max-height:calc(100vh - 30px);}}
+@media(max-width:600px){
+ .modal-backdrop{padding:8px 8px max(12px,env(safe-area-inset-bottom));}
+ .modal-card{max-height:calc(100dvh - 16px);padding:16px;width:100%;}
+}
 </style>
 </head>
 <body>
@@ -220,15 +249,31 @@ $("#balancePaymentModal").addEventListener("click",e=>{if(e.target===$("#balance
 $("#saveBalancePayment").onclick=async()=>{const b=activeBalanceBooking;if(!b)return;const amount=Number($("#balancePaymentAmount").value),x=paymentTotals(b),reference=$("#balancePaymentReference").value.trim(),notes=$("#balancePaymentNotes").value.trim();if(!Number.isInteger(amount)||amount<=0)return showError("#balancePaymentError","Enter a valid whole-peso amount greater than zero.");if(amount>x.balance)return showError("#balancePaymentError",`Amount cannot exceed the remaining balance of ${money(x.balance)}.`);const btn=$("#saveBalancePayment");btn.disabled=true;try{const {error}=await supabaseClient.from("booking_payments").insert({booking_id:b.id,amount,reference:reference||null,notes:notes||null});if(error)throw error;await loadAdminPayments();renderAdminBookings();$("#balancePaymentModal").classList.add("hidden");activeBalanceBooking=null;alert(amount>=x.balance?"Payment recorded. Booking is now fully paid.":"Payment recorded. Remaining balance has been updated.")}catch(e){showError("#balancePaymentError",e.message||"Could not save payment. Run the balance-payment SQL setup first.")}finally{btn.disabled=false}};
 let activeRescheduleBooking=null;
 function adminPublicStyleSlots(date,pkg,excludeBooking=null){
+ // Build one authoritative client-side view of occupied time from the availability RPC,
+ // admin booking list, and both block lists. The final RPC still rechecks every save.
  const resource=resourceKey(pkg),duration=reserveMinutes(pkg),gap=resource==="photobooth"?0:APP_CONFIG.turnoverMinutes;
  const dayStart=dateTime(date,"00:00"),dayEnd=new Date(dayStart.getTime()+86400000),now=new Date();
- const occupied=availability.filter(x=>{
-  if(excludeBooking&&((x.id&&x.id===excludeBooking.id)||(x.booking_id&&x.booking_id===excludeBooking.id)))return false;
-  const isSameBooking=excludeBooking&&new Date(x.starts_at).getTime()===new Date(excludeBooking.starts_at).getTime()&&new Date(x.ends_at).getTime()===new Date(excludeBooking.ends_at).getTime();
-  return !isSameBooking&&(x.resource_key===resource||x.resource_key==="all"||!x.resource_key);
- }).map(x=>({start:new Date(x.starts_at),end:new Date(x.ends_at)}))
-  .filter(x=>x.start<dayEnd&&x.end>dayStart).sort((a,b)=>a.start-b.start);
- if(resource==="photobooth"){(adminPhotoBlocks||[]).forEach(x=>{const a=new Date(x.starts_at),z=new Date(x.ends_at);if(a<dayEnd&&z>dayStart)occupied.push({start:a,end:z})});occupied.sort((a,b)=>a.start-b.start)}
+ const occupied=[],seen=new Set();
+ const addOccupied=(a,b,key="")=>{
+  const start=new Date(a),end=new Date(b);
+  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||start>=dayEnd||end<=dayStart)return;
+  const sig=`${start.getTime()}-${end.getTime()}`;
+  if(seen.has(sig))return;seen.add(sig);occupied.push({start,end});
+ };
+ availability.forEach(x=>{
+  if(x.resource_key&&x.resource_key!==resource&&x.resource_key!=="all")return;
+  if(excludeBooking&&(x.id===excludeBooking.id||x.booking_id===excludeBooking.id))return;
+  if(excludeBooking&&new Date(x.starts_at).getTime()===new Date(excludeBooking.starts_at).getTime()&&new Date(x.ends_at).getTime()===new Date(excludeBooking.ends_at).getTime())return;
+  addOccupied(x.starts_at,x.ends_at);
+ });
+ (adminBookings||[]).forEach(x=>{
+  if(excludeBooking&&x.id===excludeBooking.id)return;
+  if(!["pending","confirmed"].includes(x.status)||resourceKey({name:x.package_name,slug:x.package_slug})!==resource)return;
+  addOccupied(x.starts_at,x.ends_at);
+ });
+ const blocks=resource==="photobooth"?(adminPhotoBlocks||[]):(adminBlocks||[]);
+ blocks.forEach(x=>addOccupied(x.starts_at,x.ends_at));
+ occupied.sort((a,b)=>a.start-b.start);
  const first=minutes(APP_CONFIG.openTime),last=minutes(APP_CONFIG.lastStartTime),candidates=new Set();
  if(resource==="photobooth"){
   for(let m=first;m<=last;m+=5)candidates.add(`${pad(Math.floor(m/60))}:${pad(m%60)}`);
@@ -248,7 +293,7 @@ function adminPublicStyleSlots(date,pkg,excludeBooking=null){
  return [...candidates].sort((a,b)=>minutes(a)-minutes(b)).filter(t=>{
   const st=dateTime(date,t),en=new Date(st.getTime()+duration*60000);
   if(st<=now)return false;
-  return !occupied.some(x=>st<x.end+gap*60000&&en+gap*60000>x.start);
+  return !occupied.some(x=>st.getTime()<x.end.getTime()+gap*60000&&en.getTime()+gap*60000>x.start.getTime());
  });
 }
 function drawRescheduleSlots(){
